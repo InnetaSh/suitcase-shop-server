@@ -1,10 +1,11 @@
 import { orderRepository } from '../repositories/orderRepository.js';
+import { suitcaseRepository } from '../repositories/suitcaseRepository.js';
+import { stockService } from './stockService.js';
 import { prisma } from '../lib/prisma.js';
 import { BadRequestException } from '../errors/BadRequestException.js';
 import { NotFoundException } from '../errors/NotFoundException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
-import { CreateOrderDataDTO, UpdateOrderDataDTO, CreateOrderDTO } from '../types/order.types.js'
-
+import { UpdateOrderDataDTO, CreateOrderDTO } from '../types/order.types.js';
 
 export const orderService = {
   async create(userId: string, dto: CreateOrderDTO) {
@@ -17,43 +18,45 @@ export const orderService = {
       throw new NotFoundException('User not found');
     }
 
-    let totalPrice = 0;
-    const validatedItems = [];
-
+    const groupedQuantities = new Map<string, number>();
     for (const item of dto.items) {
-      const suitcase = await prisma.suitcase.findUnique({
-        where: { id: item.suitcaseId },
-      });
+      if (item.quantity <= 0) {
+        throw new BadRequestException('Item quantity must be greater than 0');
+      }
+      groupedQuantities.set(
+        item.variantId,
+        (groupedQuantities.get(item.variantId) || 0) + item.quantity
+      );
+    }
 
-      if (!suitcase) {
-        throw new NotFoundException(`Suitcase with id ${item.suitcaseId} not found`);
+    let totalPrice = 0;
+    const validatedItems: { variantId: string; quantity: number; price: number }[] = [];
+
+    for (const [variantId, totalQuantity] of groupedQuantities.entries()) {
+      const variant = await suitcaseRepository.findVariantById(variantId);
+      if (!variant) {
+        throw new NotFoundException(`Suitcase variant with id ${variantId} not found`);
       }
 
-      if (suitcase.inStock < item.quantity) {
-        throw new BadRequestException(
-          `Not enough stock for suitcase "${suitcase.title}". Available: ${suitcase.inStock}, requested: ${item.quantity}`
-        );
-      }
+      await stockService.getVariantStock(variantId, totalQuantity);
 
-      const itemTotal = suitcase.price * item.quantity;
+      const itemTotal = variant.price * totalQuantity;
       totalPrice += itemTotal;
 
       validatedItems.push({
-        suitcaseId: suitcase.id,
-        quantity: item.quantity,
-        price: suitcase.price,
+        variantId: variant.id,
+        quantity: totalQuantity,
+        price: variant.price,
       });
     }
 
-    const order = await orderRepository.createOrder({
+    return await orderRepository.createOrder({
       userId,
       shippingAddress: dto.shippingAddress,
       phone: dto.phone,
       items: validatedItems,
       totalPrice,
     });
-
-    return order;
   },
 
   async getUserOrders(userId: string) {
@@ -63,7 +66,7 @@ export const orderService = {
   async getOrderById(orderId: string) {
     const order = await orderRepository.findById(orderId);
     if (!order) {
-      throw new NotFoundException('Order not found');
+      throw new NotFoundException(ErrorMessages.ORDER_NOT_FOUND || 'Order not found');
     }
     return order;
   },
@@ -72,7 +75,7 @@ export const orderService = {
     const existingOrder = await orderRepository.findById(id);
 
     if (!existingOrder) {
-      throw new NotFoundException(ErrorMessages.ORDER_NOT_FOUND);
+      throw new NotFoundException(ErrorMessages.ORDER_NOT_FOUND || 'Order not found');
     }
 
     const allowedData: UpdateOrderDataDTO = {
@@ -87,7 +90,7 @@ export const orderService = {
     const order = await orderRepository.findById(orderId);
 
     if (!order) {
-      throw new NotFoundException('Order not found');
+      throw new NotFoundException(ErrorMessages.ORDER_NOT_FOUND || 'Order not found');
     }
 
     if (order.userId !== userId) {
@@ -98,23 +101,12 @@ export const orderService = {
       throw new BadRequestException('You can only cancel pending (unpaid) orders');
     }
 
-    return await prisma.$transaction(async (tx) => {
-      for (const item of order.items) {
-        await tx.suitcase.update({
-          where: { id: item.suitcaseId },
-          data: {
-            stock: {
-              increment: item.quantity,
-            },
-          },
-        });
-      }
-
-      return await tx.order.update({
-        where: { id: orderId },
-        data: { status: 'CANCELLED' },
-        include: { items: true },
-      });
-    });
-  }
+    return await orderRepository.cancelOrder(
+      orderId,
+      order.items.map((item) => ({
+        variantId: item.variantId,
+        quantity: item.quantity,
+      }))
+    );
+  },
 };

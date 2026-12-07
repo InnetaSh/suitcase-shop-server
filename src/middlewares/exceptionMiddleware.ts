@@ -1,4 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
+import { Prisma } from '@prisma/client';
+import mongoose from 'mongoose';
 import { BaseException } from '../errors/BaseException.js';
 
 export const exceptionMiddleware = (
@@ -14,6 +16,47 @@ export const exceptionMiddleware = (
       status: 'error',
       statusCode: err.statusCode,
       message: err.message,
+    });
+  }
+
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    switch (err.code) {
+      case 'P2002':
+        return res.status(409).json({
+          status: 'error',
+          statusCode: 409,
+          message: 'Record with this unique value already exists',
+        });
+
+      case 'P2003':
+        return res.status(409).json({
+          status: 'error',
+          statusCode: 409,
+          message: 'Operation failed due to existing related records (foreign key constraint)',
+        });
+
+      case 'P2025':
+        return res.status(404).json({
+          status: 'error',
+          statusCode: 404,
+          message: 'Requested record not found',
+        });
+    }
+  }
+
+  if (err instanceof mongoose.Error.ValidationError) {
+    return res.status(400).json({
+      status: 'error',
+      statusCode: 400,
+      message: err.message,
+    });
+  }
+
+  if (err instanceof mongoose.Error.CastError) {
+    return res.status(400).json({
+      status: 'error',
+      statusCode: 400,
+      message: `Invalid format for field: ${err.path}`,
     });
   }
 

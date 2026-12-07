@@ -1,5 +1,5 @@
 import { prisma } from '../lib/prisma.js';
-import { CreateOrderDataDTO, UpdateOrderDataDTO } from '../types/order.types.js'
+import { CreateOrderDataDTO, UpdateOrderDataDTO } from '../types/order.types.js';
 
 export const orderRepository = {
   async createOrder(data: CreateOrderDataDTO) {
@@ -12,22 +12,28 @@ export const orderRepository = {
           totalPrice: data.totalPrice,
           items: {
             create: data.items.map((item) => ({
-              suitcaseId: item.suitcaseId,
+              variantId: item.variantId,
               quantity: item.quantity,
               price: item.price,
             })),
           },
         },
         include: {
-          items: true,
+          items: {
+            include: {
+              variant: {
+                include: { model: true },
+              },
+            },
+          },
         },
       });
 
       for (const item of data.items) {
-        await tx.suitcase.update({
-          where: { id: item.suitcaseId },
+        await tx.stock.update({
+          where: { variantId: item.variantId },
           data: {
-            stock: {
+            inStock: {
               decrement: item.quantity,
             },
           },
@@ -44,7 +50,9 @@ export const orderRepository = {
       include: {
         items: {
           include: {
-            suitcase: true,
+            variant: {
+              include: { model: true },
+            },
           },
         },
       },
@@ -58,7 +66,9 @@ export const orderRepository = {
       include: {
         items: {
           include: {
-            suitcase: true,
+            variant: {
+              include: { model: true },
+            },
           },
         },
         user: {
@@ -68,19 +78,52 @@ export const orderRepository = {
     });
   },
 
-
   async update(id: string, data: UpdateOrderDataDTO) {
     return await prisma.order.update({
       where: { id },
       data: {
-        shippingAddress: data.shippingAddress,
-        phone: data.phone,
-        totalPrice: data.totalPrice,
+        ...(data.shippingAddress !== undefined && { shippingAddress: data.shippingAddress }),
+        ...(data.phone !== undefined && { phone: data.phone }),
+        ...(data.totalPrice !== undefined && { totalPrice: data.totalPrice }),
       },
       include: {
-        items: true,
+        items: {
+          include: {
+            variant: {
+              include: { model: true },
+            },
+          },
+        },
       },
     });
   },
 
+  async cancelOrder(orderId: string, items: { variantId: string; quantity: number }[]) {
+    return await prisma.$transaction(async (tx) => {
+      for (const item of items) {
+        await tx.stock.update({
+          where: { variantId: item.variantId },
+          data: {
+            inStock: {
+              increment: item.quantity,
+            },
+          },
+        });
+      }
+
+      return await tx.order.update({
+        where: { id: orderId },
+        data: { status: 'CANCELLED' },
+        include: {
+          items: {
+            include: {
+              variant: {
+                include: { model: true },
+              },
+            },
+          },
+        },
+      });
+    });
+  },
 };

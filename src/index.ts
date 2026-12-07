@@ -1,9 +1,12 @@
-import express, { Express, Request, Response } from 'express';
 import 'dotenv/config';
+import express, { Express, Request, Response } from 'express';
+import cors from 'cors'; 
 import { prisma } from './lib/prisma.js';
+import { connectMongo } from './lib/mongo.js';
 import suitcaseRoutes from './routes/suitcaseRoutes.js';
 import authRoutes from './routes/authRoutes.js';
-
+import wishlistRoutes from './routes/wishlistRoutes.js';
+import reviewRoutes from './routes/reviewRoutes.js';
 
 import { correlationIdMiddleware } from './middlewares/correlationIdMiddleware.js';
 import { requestLoggingMiddleware } from './middlewares/requestLoggingMiddleware.js';
@@ -13,6 +16,25 @@ import { authLimiter } from './middlewares/rateLimiter.js';
 const app: Express = express();
 const PORT = process.env.PORT || 5000;
 
+const allowedOrigins = [
+  'http://localhost:5173',
+  'http://localhost:3000',
+  'http://127.0.0.1:8080',
+  'http://localhost:8080',
+];
+
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+  })
+);
+
 app.use(express.json());
 
 app.use(correlationIdMiddleware);
@@ -20,6 +42,8 @@ app.use(requestLoggingMiddleware);
 
 app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/suitcases', suitcaseRoutes);
+app.use('/api/wishlist', wishlistRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 app.get('/api/health', async (req: Request, res: Response) => {
   try {
@@ -39,6 +63,19 @@ app.get('/api/health', async (req: Request, res: Response) => {
 
 app.use(exceptionMiddleware);
 
-app.listen(PORT, () => {
-  console.log(`Server is running on http://localhost:${PORT}`);
-});
+const startServer = async () => {
+  try {
+    await connectMongo();
+    await prisma.$queryRaw`SELECT 1`;
+    console.log('🐘 Connected to PostgreSQL');
+
+    app.listen(PORT, () => {
+      console.log(`Server is running on http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error('❌ Failed to start the server:', error);
+    process.exit(1);
+  }
+};
+
+startServer();

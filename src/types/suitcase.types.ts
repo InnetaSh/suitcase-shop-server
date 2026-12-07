@@ -1,12 +1,48 @@
-export interface CreateSuitcaseDTO {
-  sku?: string,
-  title: string;
-  brand: string;
+export interface CreateSuitcaseVariantInput {
+  sku?: string;
+  color: string;
+  size: string;
   price: number;
-  color?: string | null;
-  size?: string | null;
+  rating?: number;
+  salesStatus?: boolean;
+  popularity?: number;
+  blocks?: string[];
+  mainImage?: string | null;
+  gallery?: string[];
   inStock?: number;
-  imageUrl?: string | null;
+  reserved?: number;
 }
 
-export interface UpdateSuitcaseDTO extends Partial<CreateSuitcaseDTO> {}
+export interface CreateSuitcaseModelDTO {
+  title: string;
+  brand: string;
+  description?: string | null;
+  category?: string | null;
+  mainImage?: string | null;
+  variants: CreateSuitcaseVariantInput[];
+}
+
+export interface UpdateSuitcaseModelDTO {
+  title?: string;
+  brand?: string;
+  description?: string | null;
+  category?: string | null;
+  mainImage?: string | null;
+}
+
+export interface UpdateSuitcaseVariantDTO {
+  sku?: string;
+  price?: number;
+  color?: string;
+  size?: string;
+  rating?: number;
+  salesStatus?: boolean;
+  popularity?: number;
+  blocks?: string[];
+  mainImage?: string | null;
+  gallery?: string[];
+  inStock?: number;
+  reserved?: number;
+}
+
+export interface AddSuitcaseVariantDTO extends CreateSuitcaseVariantInput {}
