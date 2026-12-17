@@ -3,6 +3,7 @@ import { suitcaseRepository } from '../repositories/suitcaseRepository.js';
 import { stockService } from './stockService.js';
 import { prisma } from '../lib/prisma.js';
 import { BadRequestException } from '../errors/BadRequestException.js';
+import { ForbiddenException } from '../errors/ForbiddenException.js';
 import { NotFoundException } from '../errors/NotFoundException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
 import { UpdateOrderDataDTO, CreateOrderDTO } from '../types/order.types.js';
@@ -40,8 +41,7 @@ export const orderService = {
 
       await stockService.getVariantStock(variantId, totalQuantity);
 
-      const itemTotal = variant.price * totalQuantity;
-      totalPrice += itemTotal;
+      totalPrice += variant.price * totalQuantity;
 
       validatedItems.push({
         variantId: variant.id,
@@ -49,6 +49,8 @@ export const orderService = {
         price: variant.price,
       });
     }
+
+    totalPrice = Math.round(totalPrice * 100) / 100;
 
     return await orderRepository.createOrder({
       userId,
@@ -63,24 +65,35 @@ export const orderService = {
     return await orderRepository.findByUserId(userId);
   },
 
-  async getOrderById(orderId: string) {
-    const order = await orderRepository.findById(orderId);
+ async getOrderById(id: string, requesterId: string, requesterRole: string) {
+    const order = await orderRepository.findById(id);
     if (!order) {
-      throw new NotFoundException(ErrorMessages.ORDER_NOT_FOUND || 'Order not found');
+      throw new NotFoundException(`Order ${id} not found`);
+    }
+    if (order.userId !== requesterId && requesterRole !== 'ADMIN') {
+      throw new ForbiddenException('Access denied to this order');
     }
     return order;
   },
 
-  async update(id: string, data: UpdateOrderDataDTO) {
+  async update(id: string, userId: string, data: UpdateOrderDataDTO) {
     const existingOrder = await orderRepository.findById(id);
 
     if (!existingOrder) {
       throw new NotFoundException(ErrorMessages.ORDER_NOT_FOUND || 'Order not found');
     }
 
+    if (existingOrder.userId !== userId) {
+      throw new BadRequestException('You can only update your own orders');
+    }
+
+    if (existingOrder.status !== 'PENDING') {
+      throw new BadRequestException('You can only update pending orders');
+    }
+
     const allowedData: UpdateOrderDataDTO = {
-      shippingAddress: data.shippingAddress,
-      phone: data.phone,
+      ...(data.shippingAddress !== undefined && { shippingAddress: data.shippingAddress }),
+      ...(data.phone !== undefined && { phone: data.phone }),
     };
 
     return await orderRepository.update(id, allowedData);

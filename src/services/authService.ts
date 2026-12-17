@@ -16,6 +16,7 @@ export const authService = {
     const newUser = await userRepository.create({
       email: data.email,
       password: hashedPassword,
+      ...(data.fullName ? { fullName: data.fullName } : {}),
     });
 
     const { password, ...userWithoutPassword } = newUser;

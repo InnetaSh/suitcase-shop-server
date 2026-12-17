@@ -3,10 +3,12 @@ import express, { Express, Request, Response } from 'express';
 import cors from 'cors'; 
 import { prisma } from './lib/prisma.js';
 import { connectMongo } from './lib/mongo.js';
+import { ensureAdminExists } from './seed/seedAdmin.js';
 import suitcaseRoutes from './routes/suitcaseRoutes.js';
 import authRoutes from './routes/authRoutes.js';
 import wishlistRoutes from './routes/wishlistRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
+import orders from './routes/order.routes.js';
 
 import { correlationIdMiddleware } from './middlewares/correlationIdMiddleware.js';
 import { requestLoggingMiddleware } from './middlewares/requestLoggingMiddleware.js';
@@ -32,6 +34,7 @@ app.use(
         callback(new Error('Not allowed by CORS'));
       }
     },
+    credentials: true,
   })
 );
 
@@ -44,6 +47,7 @@ app.use('/api/auth', authLimiter, authRoutes);
 app.use('/api/suitcases', suitcaseRoutes);
 app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/reviews', reviewRoutes);
+app.use('/api/orders', orders);
 
 app.get('/api/health', async (req: Request, res: Response) => {
   try {
@@ -67,6 +71,7 @@ const startServer = async () => {
   try {
     await connectMongo();
     await prisma.$queryRaw`SELECT 1`;
+    await ensureAdminExists(prisma);
     console.log('🐘 Connected to PostgreSQL');
 
     app.listen(PORT, () => {

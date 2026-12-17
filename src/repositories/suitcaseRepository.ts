@@ -42,6 +42,23 @@ export const suitcaseRepository = {
     });
   },
 
+  async isImageUrlInUse(url: string): Promise<boolean> {
+    const [modelMatch, variantMatch] = await Promise.all([
+      prisma.suitcaseModel.findFirst({
+        where: { mainImage: url },
+        select: { id: true },
+      }),
+      prisma.suitcaseVariant.findFirst({
+        where: {
+          OR: [{ mainImage: url }, { gallery: { has: url } }],
+        },
+        select: { id: true },
+      }),
+    ]);
+
+    return Boolean(modelMatch || variantMatch);
+  },
+
   async create(data: CreateSuitcaseModelDTO) {
     return await prisma.suitcaseModel.create({
       data: {

@@ -47,6 +47,14 @@ router.patch(
   suitcaseController.updateVariant
 );
 
+router.patch(
+  '/:id/variants/:variantId/gallery',
+  authMiddleware,
+  requireRole('ADMIN'),
+  uploadImageMiddleware.array('files', 10),
+  suitcaseController.updateVariantGallery
+);
+
 router.delete(
   '/:id/variants/:variantId',
   authMiddleware,

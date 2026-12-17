@@ -6,6 +6,10 @@ export interface CreateReviewDTO {
   cons?: string;
 }
 
+export interface CreateReplyDTO {
+  comment: string;
+}
+
 export interface UpdateReviewDTO {
   rating?: number;
   comment?: string;

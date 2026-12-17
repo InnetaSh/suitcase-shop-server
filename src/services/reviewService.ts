@@ -1,10 +1,26 @@
 import { reviewRepository } from '../repositories/reviewRepository.js';
 import { suitcaseRepository } from '../repositories/suitcaseRepository.js';
 import { prisma } from '../lib/prisma.js';
-import { CreateReviewDTO, UpdateReviewDTO } from '../types/review.types.js';
+import { CreateReviewDTO, CreateReplyDTO, UpdateReviewDTO } from '../types/review.types.js';
 import { NotFoundException } from '../errors/NotFoundException.js';
-import { ConflictException } from '../errors/ConflictException.js';
 import { ForbiddenException } from '../errors/ForbiddenException.js';
+import { BadRequestException } from '../errors/BadRequestException.js';
+
+type ReviewNode = {
+  _id: { toString(): string } | string;
+  suitcaseId: string;
+  parentId?: { toString(): string } | string | null;
+  userId: string;
+  userName: string;
+  userRole: string;
+  rating?: number;
+  comment: string;
+  pros?: string;
+  cons?: string;
+  createdAt?: Date | string;
+  updatedAt?: Date | string;
+  replies: ReviewNode[];
+};
 
 export const reviewService = {
   async createReview(userId: string, dto: CreateReviewDTO) {
@@ -18,27 +34,66 @@ export const reviewService = {
       throw new NotFoundException('User not found');
     }
 
-    const existingReview = await reviewRepository.findByUserAndSuitcase(userId, dto.suitcaseId);
-    if (existingReview) {
-      throw new ConflictException('You have already reviewed this suitcase');
-    }
-
-    return await reviewRepository.create({
+    return await reviewRepository.createReview({
       ...dto,
       userId,
       userName: user.fullName || user.email.split('@')[0],
+      userRole: user.role,
+    });
+  },
+
+  async createReply(parentReviewId: string, userId: string, dto: CreateReplyDTO) {
+    const parentReview = await reviewRepository.findById(parentReviewId);
+    if (!parentReview) {
+      throw new NotFoundException('Review not found');
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    return await reviewRepository.createReply({
+      suitcaseId: parentReview.suitcaseId,
+      parentId: parentReviewId,
+      userId,
+      userName: user.fullName || user.email.split('@')[0],
+      userRole: user.role,
+      comment: dto.comment,
     });
   },
 
   async getSuitcaseReviews(suitcaseId: string) {
-    const [reviews, stats] = await Promise.all([
-      reviewRepository.findBySuitcaseId(suitcaseId),
+    const [allItems, stats] = await Promise.all([
+      reviewRepository.findAllBySuitcaseId(suitcaseId),
       reviewRepository.getRatingStats(suitcaseId),
     ]);
 
+    const nodesById = new Map<string, ReviewNode>();
+    const rootReviews: ReviewNode[] = [];
+
+    for (const item of allItems) {
+      const node: ReviewNode = {
+        ...(item as Omit<ReviewNode, 'replies'>),
+        replies: [],
+      };
+      nodesById.set(node._id.toString(), node);
+    }
+
+    for (const node of nodesById.values()) {
+      if (!node.parentId) {
+        rootReviews.push(node);
+      } else {
+        const parentNode = nodesById.get(node.parentId.toString());
+        if (parentNode) {
+          parentNode.replies.push(node);
+        }
+      }
+    }
+
     return {
       stats,
-      reviews,
+      reviews: rootReviews.reverse(),
     };
   },
 
@@ -52,7 +107,15 @@ export const reviewService = {
       throw new ForbiddenException('You can only edit your own reviews');
     }
 
-    return await reviewRepository.update(reviewId, dto);
+    const sanitizedDto: UpdateReviewDTO = review.parentId
+      ? { comment: dto.comment }
+      : dto;
+
+    if (review.parentId && sanitizedDto.comment === undefined) {
+      throw new BadRequestException('Only comment can be updated for a reply');
+    }
+
+    return await reviewRepository.update(reviewId, sanitizedDto);
   },
 
   async deleteReview(reviewId: string, userId: string, userRole: string) {
@@ -65,7 +128,7 @@ export const reviewService = {
       throw new ForbiddenException('You do not have permission to delete this review');
     }
 
-    await reviewRepository.delete(reviewId);
+    await reviewRepository.deleteWithReplies(reviewId);
     return { message: 'Review deleted successfully' };
   },
 };

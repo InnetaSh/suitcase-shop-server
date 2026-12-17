@@ -1,10 +1,30 @@
 import { Request, Response } from 'express';
 import { suitcaseService } from '../services/suitcaseService.js';
+import { UploadableFile } from '../services/cloudinaryService.js';
+import { BadRequestException } from '../errors/BadRequestException.js';
 import {
   AddSuitcaseVariantDTO,
   CreateSuitcaseModelDTO,
   UpdateSuitcaseVariantDTO,
 } from '../types/suitcase.types.js';
+
+type GalleryPlanItem =
+  | { type: 'url'; value: string }
+  | { type: 'file'; index: number };
+
+function parseNumberField(value: unknown): number | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  const num = Number(value);
+  return Number.isNaN(num) ? undefined : num;
+}
+
+function parseBooleanField(value: unknown): boolean | undefined {
+  if (value === undefined || value === null || value === '') return undefined;
+  if (typeof value === 'boolean') return value;
+  if (value === 'true') return true;
+  if (value === 'false') return false;
+  return undefined;
+}
 
 function parseCreateBody(body: Record<string, unknown>) {
   const variants =
@@ -26,11 +46,52 @@ function parseVariantBody<T extends AddSuitcaseVariantDTO | UpdateSuitcaseVarian
   const gallery =
     typeof body.gallery === 'string' ? JSON.parse(body.gallery) : body.gallery;
 
+  const price = parseNumberField(body.price);
+  const rating = parseNumberField(body.rating);
+  const popularity = parseNumberField(body.popularity);
+  const inStock = parseNumberField(body.inStock);
+  const reserved = parseNumberField(body.reserved);
+  const salesStatus = parseBooleanField(body.salesStatus);
+
   return {
     ...(body as unknown as T),
     ...(blocks !== undefined ? { blocks } : {}),
     ...(gallery !== undefined ? { gallery } : {}),
+    ...(price !== undefined ? { price } : {}),
+    ...(rating !== undefined ? { rating } : {}),
+    ...(popularity !== undefined ? { popularity } : {}),
+    ...(inStock !== undefined ? { inStock } : {}),
+    ...(reserved !== undefined ? { reserved } : {}),
+    ...(salesStatus !== undefined ? { salesStatus } : {}),
   };
+}
+
+function parseGalleryPlan(rawPlan: unknown): GalleryPlanItem[] {
+  const parsed = typeof rawPlan === 'string' ? JSON.parse(rawPlan) : rawPlan;
+
+  if (!Array.isArray(parsed)) {
+    throw new BadRequestException('galleryPlan must be an array');
+  }
+
+  for (const item of parsed) {
+    if (!item || typeof item !== 'object') {
+      throw new BadRequestException('Invalid galleryPlan item');
+    }
+
+    if (item.type === 'url') {
+      if (typeof item.value !== 'string' || !item.value.trim()) {
+        throw new BadRequestException('Invalid url item in galleryPlan');
+      }
+    } else if (item.type === 'file') {
+      if (typeof item.index !== 'number' || !Number.isInteger(item.index) || item.index < 0) {
+        throw new BadRequestException('Invalid file index in galleryPlan');
+      }
+    } else {
+      throw new BadRequestException('Unsupported galleryPlan item type');
+    }
+  }
+
+  return parsed as GalleryPlanItem[];
 }
 
 export const suitcaseController = {
@@ -81,6 +142,21 @@ export const suitcaseController = {
       payload,
       req.file
     );
+    res.status(200).json({ status: 'success', data: updatedVariant });
+  },
+
+  async updateVariantGallery(req: Request, res: Response) {
+    const { id, variantId } = req.params;
+    const files = (req.files as UploadableFile[] | undefined) ?? [];
+    const galleryPlan = parseGalleryPlan(req.body?.galleryPlan);
+
+    const updatedVariant = await suitcaseService.updateVariantGallery(
+      id as string,
+      variantId as string,
+      galleryPlan,
+      files
+    );
+
     res.status(200).json({ status: 'success', data: updatedVariant });
   },
 
