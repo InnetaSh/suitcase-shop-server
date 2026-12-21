@@ -1,4 +1,4 @@
-import { Request, Response } from 'express';
+import { Request, Response,NextFunction } from 'express';
 import { suitcaseService as defaultSuitcaseService } from '../services/suitcaseService.js';
 
 import { UploadableFile } from '../services/cloudinaryService.js';
@@ -6,6 +6,7 @@ import { BadRequestException } from '../errors/BadRequestException.js';
 import {
   AddSuitcaseVariantDTO,
   CreateSuitcaseModelDTO,
+  SuitcaseQueryDTO,
   UpdateSuitcaseVariantDTO,
 } from '../types/suitcase.types.js';
 import { sendSuccess } from '../utils/apiResponse.js';
@@ -16,8 +17,9 @@ import type { GalleryPlanItem } from '../types/suitcase.types.js';
 
 export function createSuitcaseController(suitcaseService = defaultSuitcaseService) {
   return {
-    async getSuitcases(_req: Request, res: Response) {
-      const result = await suitcaseService.getAllSuitcases();
+    async getSuitcases(req: Request, res: Response) {
+      const query = (res.locals.query ?? req.query) as SuitcaseQueryDTO;
+      const result = await suitcaseService.getFilteredSuitcases(query);
       return sendSuccess(res, 200, { data: result });
     },
 
@@ -25,6 +27,22 @@ export function createSuitcaseController(suitcaseService = defaultSuitcaseServic
       const id = getParam(req, res, 'id');
       const result = await suitcaseService.getSuitcaseById(id);
       return sendSuccess(res, 200, { data: result });
+    },
+
+    async getRecommendations(req: Request, res: Response, next: NextFunction) {
+      try {
+        const excludeModelId =
+          typeof req.query.excludeModelId === 'string' && req.query.excludeModelId.trim()
+            ? req.query.excludeModelId.trim()
+            : undefined;
+
+        const limit = req.query.limit ? Number(req.query.limit) : 4;
+        const items = await suitcaseService.getRecommendations(excludeModelId, limit);
+
+        res.status(200).json({ data: items });
+      } catch (error) {
+        next(error);
+      }
     },
 
     async createSuitcase(req: Request, res: Response) {

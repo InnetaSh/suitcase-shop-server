@@ -49,3 +49,35 @@ export type GalleryPlanItem =
   | { type: 'file'; index: number };
 
 export interface AddSuitcaseVariantDTO extends CreateSuitcaseVariantInput {}
+
+export type SuitcaseSortOption =
+  | 'default'
+  | 'price-low'
+  | 'price-high'
+  | 'popularity'
+  | 'rating'
+  | 'title-asc'
+  | 'title-desc'
+  | 'brand-asc';
+
+export interface SuitcaseQueryDTO {
+  page?: number;
+  limit?: number;
+  category?: string;
+  color?: string;
+  size?: string;
+  search?: string;
+  sort?: SuitcaseSortOption;
+}
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface PaginatedSuitcasesResult<T> {
+  items: T[];
+  meta: PaginationMeta;
+}

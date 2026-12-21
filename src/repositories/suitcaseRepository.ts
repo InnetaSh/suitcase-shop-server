@@ -7,6 +7,7 @@ import { normalizeBlocks } from '../utils/normalizeBlocks.js';
 import {
   AddSuitcaseVariantDTO,
   CreateSuitcaseModelDTO,
+  SuitcaseQueryDTO,
   UpdateSuitcaseModelDTO,
   UpdateSuitcaseVariantDTO,
 } from '../types/suitcase.types.js';
@@ -31,6 +32,154 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
           },
         },
       });
+    },
+
+    async findPaginated(query: SuitcaseQueryDTO = {}) {
+      const rawPage = Number(query.page);
+      const rawLimit = Number(query.limit);
+
+      const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+      const limit =
+        Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 12;
+      const skip = (page - 1) * limit;
+
+      const where: Prisma.SuitcaseModelWhereInput = {
+        ...(query.category
+          ? { category: { equals: query.category, mode: 'insensitive' } }
+          : {}),
+        ...(query.search
+          ? {
+            OR: [
+              { title: { contains: query.search, mode: 'insensitive' } },
+              { brand: { contains: query.search, mode: 'insensitive' } },
+            ],
+          }
+          : {}),
+        ...(query.color || query.size
+          ? {
+            variants: {
+              some: {
+                ...(query.color
+                  ? { color: { equals: query.color, mode: 'insensitive' } }
+                  : {}),
+                ...(query.size
+                  ? { size: { equals: query.size, mode: 'insensitive' } }
+                  : {}),
+              },
+            },
+          }
+          : {}),
+      };
+
+      let orderBy: Prisma.SuitcaseModelOrderByWithRelationInput;
+      switch (query.sort) {
+        case 'title-asc':
+          orderBy = { title: 'asc' };
+          break;
+        case 'title-desc':
+          orderBy = { title: 'desc' };
+          break;
+        case 'brand-asc':
+          orderBy = { brand: 'asc' };
+          break;
+        default:
+          orderBy = { createdAt: 'desc' };
+          break;
+      }
+
+      const [items, total] = await db.$transaction([
+        db.suitcaseModel.findMany({
+          where,
+          orderBy,
+          skip,
+          take: limit,
+          include: {
+            variants: {
+              include: { stock: true },
+            },
+          },
+        }),
+        db.suitcaseModel.count({ where }),
+      ]);
+
+      return { items, total, page, limit };
+    },
+
+    async findVariantsPaginated(query: SuitcaseQueryDTO = {}) {
+      const rawPage = Number(query.page);
+      const rawLimit = Number(query.limit);
+
+      const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
+      const limit =
+        Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 12;
+      const skip = (page - 1) * limit;
+
+      const where: Prisma.SuitcaseVariantWhereInput = {
+        ...(query.color
+          ? { color: { equals: query.color, mode: 'insensitive' } }
+          : {}),
+        ...(query.size
+          ? { size: { equals: query.size, mode: 'insensitive' } }
+          : {}),
+        ...((query.category || query.search)
+          ? {
+            model: {
+              ...(query.category
+                ? { category: { equals: query.category, mode: 'insensitive' } }
+                : {}),
+              ...(query.search
+                ? {
+                  OR: [
+                    { title: { contains: query.search, mode: 'insensitive' } },
+                    { brand: { contains: query.search, mode: 'insensitive' } },
+                  ],
+                }
+                : {}),
+            },
+          }
+          : {}),
+      };
+
+      let orderBy: Prisma.SuitcaseVariantOrderByWithRelationInput;
+      switch (query.sort) {
+        case 'price-low':
+          orderBy = { price: 'asc' };
+          break;
+        case 'price-high':
+          orderBy = { price: 'desc' };
+          break;
+        case 'popularity':
+          orderBy = { popularity: 'desc' };
+          break;
+        case 'title-asc':
+          orderBy = { model: { title: 'asc' } };
+          break;
+        case 'title-desc':
+          orderBy = { model: { title: 'desc' } };
+          break;
+        case 'brand-asc':
+          orderBy = { model: { brand: 'asc' } };
+          break;
+        default:
+          orderBy = { model: { createdAt: 'desc' } };
+          break;
+      }
+
+      const [items, total] = await db.$transaction([
+        db.suitcaseVariant.findMany({
+          where,
+          orderBy,
+          skip,
+          take: limit,
+          include: {
+            model: true,
+            stock: true,
+          },
+        }),
+        db.suitcaseVariant.count({ where }),
+      ]);
+
+      return { items, total, page, limit };
     },
 
     async findById(id: string) {
@@ -71,6 +220,45 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
           model: true,
           stock: true,
         },
+      });
+    },
+
+    async findRandomVariantRecommendations(excludeModelId?: string, limit = 4) {
+      const models = await db.suitcaseModel.findMany({
+        where: excludeModelId ? { id: { not: excludeModelId } } : undefined,
+        include: {
+          variants: true,
+        },
+      });
+
+      const modelsWithVariants = models.filter(
+        (model) => Array.isArray(model.variants) && model.variants.length > 0
+      );
+
+      for (let i = modelsWithVariants.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [modelsWithVariants[i], modelsWithVariants[j]] = [
+          modelsWithVariants[j],
+          modelsWithVariants[i],
+        ];
+      }
+
+      return modelsWithVariants.slice(0, limit).map((model) => {
+        const randomIndex = Math.floor(Math.random() * model.variants.length);
+        const chosenVariant = model.variants[randomIndex];
+
+        return {
+          ...chosenVariant,
+          modelId: model.id,
+          model: {
+            id: model.id,
+            title: model.title,
+            description: model.description,
+            brand: model.brand,
+            category: model.category,
+            mainImage: model.mainImage,
+          },
+        };
       });
     },
 
@@ -199,19 +387,19 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
           ...(normalizedBlocks !== undefined && { blocks: normalizedBlocks }),
           ...(inStock !== undefined || reserved !== undefined
             ? {
-                stock: {
-                  upsert: {
-                    create: {
-                      inStock: inStock ?? 0,
-                      reserved: reserved ?? 0,
-                    },
-                    update: {
-                      ...(inStock !== undefined && { inStock }),
-                      ...(reserved !== undefined && { reserved }),
-                    },
+              stock: {
+                upsert: {
+                  create: {
+                    inStock: inStock ?? 0,
+                    reserved: reserved ?? 0,
+                  },
+                  update: {
+                    ...(inStock !== undefined && { inStock }),
+                    ...(reserved !== undefined && { reserved }),
                   },
                 },
-              }
+              },
+            }
             : {}),
         },
         include: {

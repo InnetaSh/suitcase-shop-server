@@ -24,7 +24,7 @@ import { BadRequestException } from '../errors/BadRequestException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
 import { generateSku } from '../utils/skuGenerator.js';
 
-import type { GalleryPlanItem } from '../types/suitcase.types.js';
+import type { GalleryPlanItem, SuitcaseQueryDTO } from '../types/suitcase.types.js';
 
 export interface SuitcaseServiceDeps {
   db?: PrismaClient;
@@ -53,8 +53,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
   const cleanupJobRepo = deps.cleanupJobRepository ?? defaultCleanupJobRepo;
 
   return {
-    async getAllSuitcases() {
-      const suitcases = await suitcaseRepository.findAll();
+    async attachRatings<T extends { id: string | number }>(suitcases: T[]) {
       const ids = suitcases.map((item) => String(item.id));
       const statsBySuitcaseId = await reviewRepository.getRatingStatsBySuitcaseIds(ids);
 
@@ -70,6 +69,63 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
           reviewsCount: stats.reviewsCount,
         };
       });
+    },
+
+    async attachVariantRatings<T extends { id: string; modelId: string }>(variants: T[]) {
+      if (variants.length === 0) {
+        return [];
+      }
+
+      const modelIds = Array.from(new Set(variants.map((variant) => String(variant.modelId))));
+
+      try {
+        const statsByModelId = await reviewRepository.getRatingStatsBySuitcaseIds(modelIds);
+
+        return variants.map((variant) => {
+          const stats = statsByModelId.get(String(variant.modelId)) ?? {
+            rating: 0,
+            reviewsCount: 0,
+          };
+
+          return {
+            ...variant,
+            rating: stats.rating,
+            reviewsCount: stats.reviewsCount,
+          };
+        });
+      } catch (error) {
+        console.error('[attachVariantRatings] Failed to load review stats:', error);
+
+        return variants.map((variant) => ({
+          ...variant,
+          rating: 0,
+          reviewsCount: 0,
+        }));
+      }
+    },
+
+    // async getAllSuitcases() {
+    //   const suitcases = await suitcaseRepository.findAll();
+    //   return this.attachRatings(suitcases);
+    // },
+
+    async getFilteredSuitcases(query: SuitcaseQueryDTO) {
+      const { items, total, page, limit } = await suitcaseRepository.findVariantsPaginated(query);
+      let enriched = await this.attachVariantRatings(items);
+
+      if (query.sort === 'rating') {
+        enriched = [...enriched].sort((a, b) => b.rating - a.rating);
+      }
+
+      return {
+        items: enriched,
+        meta: {
+          page,
+          limit,
+          total,
+          totalPages: total === 0 ? 0 : Math.ceil(total / limit),
+        },
+      };
     },
 
     async getSuitcaseById(id: string) {
@@ -90,6 +146,16 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
         rating: stats.rating,
         reviewsCount: stats.reviewsCount,
       };
+    },
+
+    async getRecommendations(excludeModelId?: string, limit = 4) {
+      const safeLimit = Math.min(Math.max(Number(limit) || 4, 1), 12);
+      const variants = await suitcaseRepository.findRandomVariantRecommendations(
+        excludeModelId,
+        safeLimit
+      );
+
+      return this.attachVariantRatings(variants);
     },
 
     async createSuitcase(data: CreateSuitcaseModelDTO, file?: UploadableFile) {

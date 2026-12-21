@@ -20,6 +20,7 @@ export function createSuitcaseRouter(controller = defaultSuitcaseController) {
   const router = Router();
 
   router.get('/', validate(suitcaseQuerySchema, 'query'), controller.getSuitcases);
+  router.get('/recommendations', controller.getRecommendations);
   router.get('/:id', validate(uuidParamSchema, 'params'), controller.getSuitcaseById);
 
   router.post(
