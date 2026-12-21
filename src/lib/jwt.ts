@@ -1,7 +1,5 @@
-import jwt from 'jsonwebtoken';
-
-const JWT_ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'access-secret-key';
-const JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'refresh-secret-key';
+import jwt, { JwtPayload } from 'jsonwebtoken';
+import { env } from '../config/env';
 
 export interface TokenPayload {
   userId: string;
@@ -9,20 +7,70 @@ export interface TokenPayload {
   role: string;
 }
 
+export interface RefreshTokenPayload {
+  userId: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function assertAccessPayload(decoded: string | JwtPayload): TokenPayload {
+  if (!isRecord(decoded)) {
+    throw new Error('Invalid access token payload');
+  }
+
+  const { userId, email, role } = decoded;
+  if (
+    typeof userId !== 'string' || userId.length === 0 ||
+    typeof email !== 'string' || email.length === 0 ||
+    typeof role !== 'string' || role.length === 0
+  ) {
+    throw new Error('Malformed access token payload');
+  }
+
+  return { userId, email, role };
+}
+
+function assertRefreshPayload(decoded: string | JwtPayload): RefreshTokenPayload {
+  if (!isRecord(decoded)) {
+    throw new Error('Invalid refresh token payload');
+  }
+
+  const { userId } = decoded;
+  if (typeof userId !== 'string' || userId.length === 0) {
+    throw new Error('Malformed refresh token payload');
+  }
+
+  return { userId };
+}
+
 export const jwtUtils = {
   generateAccessToken(payload: TokenPayload): string {
-    return jwt.sign(payload, JWT_ACCESS_SECRET, { expiresIn: '15m' });
+    return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '15m',
+    });
   },
 
-  generateRefreshToken(payload: { userId: string }): string {
-    return jwt.sign(payload, JWT_REFRESH_SECRET, { expiresIn: '7d' });
+  generateRefreshToken(payload: RefreshTokenPayload): string {
+    return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
+      algorithm: 'HS256',
+      expiresIn: '7d',
+    });
   },
 
   verifyAccessToken(token: string): TokenPayload {
-    return jwt.verify(token, JWT_ACCESS_SECRET) as TokenPayload;
+    const decoded = jwt.verify(token, env.JWT_ACCESS_SECRET, {
+      algorithms: ['HS256'],
+    });
+    return assertAccessPayload(decoded);
   },
 
-  verifyRefreshToken(token: string): { userId: string } {
-    return jwt.verify(token, JWT_REFRESH_SECRET) as { userId: string };
+  verifyRefreshToken(token: string): RefreshTokenPayload {
+    const decoded = jwt.verify(token, env.JWT_REFRESH_SECRET, {
+      algorithms: ['HS256'],
+    });
+    return assertRefreshPayload(decoded);
   },
 };

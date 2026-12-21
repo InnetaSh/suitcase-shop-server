@@ -1,13 +1,19 @@
 import { Router } from 'express';
-import { authController } from '../controllers/authController.js';
+import { authController as defaultUserController } from '../controllers/authController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
+import { validate } from '../middlewares/validateMiddleware.js';
+import { registerSchema, loginSchema } from '../validators/authValidator.js';
 
-const router = Router();
+export function createAuthRouter(controller = defaultUserController) {
+    const router = Router();
 
-router.post('/register', authController.register);
-router.post('/login', authController.login);
-router.post('/refresh', authController.refresh);
+    router.post('/register', validate(registerSchema), controller.register);
+    router.post('/login', validate(loginSchema), controller.login);
+    router.post('/refresh', controller.refresh);
 
-router.post('/logout', authMiddleware, authController.logout);
+    router.post('/logout', authMiddleware, controller.logout);
 
-export default router;
+    return router;
+}
+
+export default createAuthRouter();

@@ -23,9 +23,7 @@ export const cloudinaryService = {
       return null;
     }
 
-    const parsedPath = path.parse(file.originalname);
-    const fileNameWithoutExtension = parsedPath.name || 'image';
-    const uniqueId = `${fileNameWithoutExtension}_${crypto.randomUUID()}`;
+    const uniqueId = crypto.randomUUID();
     const folder = `suitcases/${folderName}`;
 
     return new Promise<string | null>((resolve, reject) => {

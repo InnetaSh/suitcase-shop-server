@@ -1,12 +1,13 @@
 import mongoose, { Schema, Document } from 'mongoose';
 
+export type ReviewUserRole = 'ADMIN' | 'CUSTOMER';
 export interface IReview extends Document {
   suitcaseId: string;
   parentId: mongoose.Types.ObjectId | null;
   userId: string;
   userName: string;
   userRole: string;
-  rating: number;
+  rating?: number;
   comment: string;
   pros?: string;
   cons?: string;
@@ -25,7 +26,12 @@ const reviewSchema = new Schema<IReview>(
     },
     userId: { type: String, required: true, index: true },
     userName: { type: String, required: true, trim: true },
-    userRole: { type: String, default: 'USER' },
+    userRole: {
+      type: String,
+      enum: ['ADMIN', 'CUSTOMER'],
+      default: 'CUSTOMER',
+      required: true,
+    },
     rating: {
       type: Number,
       min: 1,
@@ -45,4 +51,5 @@ const reviewSchema = new Schema<IReview>(
 
 reviewSchema.index({ suitcaseId: 1, parentId: 1, createdAt: -1 });
 
-export const ReviewModel = mongoose.model<IReview>('Review', reviewSchema);
+export const ReviewModel =
+  mongoose.models.Review || mongoose.model<IReview>('Review', reviewSchema);

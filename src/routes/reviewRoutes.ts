@@ -1,5 +1,6 @@
 import { Router } from 'express';
-import { reviewController } from '../controllers/reviewController.js';
+import { reviewController as defaultReviewController } from '../controllers/reviewController.js';
+
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { validate } from '../middlewares/validateMiddleware.js';
 import {
@@ -8,23 +9,27 @@ import {
   updateReviewSchema,
 } from '../validators/reviewValidator.js';
 
-const router = Router();
+export function createReviewRouter(controller = defaultReviewController) {
+  const router = Router();
 
-router.get('/suitcase/:suitcaseId', reviewController.getBySuitcase);
+  router.get('/suitcase/:suitcaseId', controller.getBySuitcase);
 
-router.post('/', authMiddleware, validate(createReviewSchema), reviewController.create);
-router.post(
-  '/:reviewId/replies',
-  authMiddleware,
-  validate(createReplySchema),
-  reviewController.reply
-);
-router.patch(
-  '/:reviewId',
-  authMiddleware,
-  validate(updateReviewSchema),
-  reviewController.update
-);
-router.delete('/:reviewId', authMiddleware, reviewController.delete);
+  router.post('/', authMiddleware, validate(createReviewSchema), controller.create);
+  router.post(
+    '/:reviewId/replies',
+    authMiddleware,
+    validate(createReplySchema),
+    controller.reply
+  );
+  router.patch(
+    '/:reviewId',
+    authMiddleware,
+    validate(updateReviewSchema),
+    controller.update
+  );
+  router.delete('/:reviewId', authMiddleware, controller.delete);
 
-export default router;
+  return router;
+}
+
+export default createReviewRouter();

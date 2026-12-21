@@ -35,7 +35,6 @@ export interface UpdateSuitcaseVariantDTO {
   price?: number;
   color?: string;
   size?: string;
-  rating?: number;
   salesStatus?: boolean;
   popularity?: number;
   blocks?: string[];
@@ -44,5 +43,9 @@ export interface UpdateSuitcaseVariantDTO {
   inStock?: number;
   reserved?: number;
 }
+
+export type GalleryPlanItem =
+  | { type: 'url'; value: string }
+  | { type: 'file'; index: number };
 
 export interface AddSuitcaseVariantDTO extends CreateSuitcaseVariantInput {}

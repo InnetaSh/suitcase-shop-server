@@ -5,7 +5,6 @@ export const registerSchema = z.object({
     email: z.email(ErrorMessages.INVALID_EMAIL),
     password: z.string().min(6, ErrorMessages.PASSWORD_MIN_LENGTH),
     fullName: z.string().min(2, ErrorMessages.FULL_NAME_SHORT).optional(),
-    role: z.enum(['ADMIN', 'CUSTOMER']).optional(),
 });
 
 export const loginSchema = z.object({

@@ -1,16 +1,66 @@
 import mongoose from 'mongoose';
 
-export const connectMongo = async () => {
-  const mongoUri = process.env.MONGO_URI;
-  if (!mongoUri) {
-    throw new Error('MONGO_URI is not defined in environment variables');
+const MAX_RETRIES = 5;
+const BASE_DELAY_MS = 1000;
+
+let listenersRegistered = false;
+let isShuttingDown = false;
+
+function sleep(ms: number) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function registerConnectionListeners() {
+  if (listenersRegistered) return;
+  listenersRegistered = true;
+
+  mongoose.connection.on('error', (err) => {
+    console.error('[MongoDB] connection error:', err);
+  });
+
+  mongoose.connection.on('disconnected', () => {
+    if (!isShuttingDown) {
+      console.warn('[MongoDB] disconnected unexpectedly');
+    }
+  });
+
+  mongoose.connection.on('reconnected', () => {
+    console.info('[MongoDB] reconnected');
+  });
+}
+
+export async function connectMongo(uri = process.env.MONGODB_URI): Promise<void> {
+  if (!uri) {
+    throw new Error('MONGODB_URI is not defined');
   }
 
-  try {
-    await mongoose.connect(mongoUri);
-    console.log('🍃 Connected to MongoDB');
-  } catch (error) {
-    console.error('❌ MongoDB connection error:', error);
-    process.exit(1);
+  registerConnectionListeners();
+  isShuttingDown = false;
+
+  if (mongoose.connection.readyState === 1) {
+    return;
   }
-};
+
+  for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+    try {
+      await mongoose.connect(uri);
+      return;
+    } catch (err) {
+      console.error(`[MongoDB] connect attempt ${attempt}/${MAX_RETRIES} failed:`, err);
+
+      if (attempt === MAX_RETRIES) {
+        throw err;
+      }
+
+      const delay = BASE_DELAY_MS * 2 ** (attempt - 1);
+      await sleep(delay);
+    }
+  }
+}
+
+export async function disconnectMongo(): Promise<void> {
+  isShuttingDown = true;
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
+  }
+}

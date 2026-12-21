@@ -4,14 +4,30 @@ import pg from 'pg';
 
 const connectionString = process.env.DATABASE_URL;
 
-const pool = new pg.Pool({ connectionString });
+if (!connectionString) {
+  throw new Error('DATABASE_URL is not defined');
+}
+
+const globalForPrisma = globalThis as typeof globalThis & {
+  prisma?: PrismaClient;
+  pgPool?: pg.Pool;
+};
+
+const pool =
+  globalForPrisma.pgPool ??
+  new pg.Pool({
+    connectionString,
+  });
 
 const adapter = new PrismaPg(pool);
 
-const globalForPrisma = global as unknown as { prisma: PrismaClient };
-
-export const prisma = globalForPrisma.prisma || new PrismaClient({ adapter });
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    adapter,
+  });
 
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
+  globalForPrisma.pgPool = pool;
 }

@@ -1,15 +1,24 @@
 import { Router } from 'express';
-import { orderController } from '../controllers/orderController.js';
+import { orderController as defaultOrderController } from '../controllers/orderController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
+import { validate } from '../middlewares/validateMiddleware.js';
+import {
+  createOrderSchema,
+  updateOrderSchema,
+} from '../validators/orderValidator.js';
 
-const router = Router();
+export function createOrderRouter(controller = defaultOrderController) {
+  const router = Router();
 
-router.use(authMiddleware);
+  router.use(authMiddleware);
 
-router.post('/', orderController.createOrder);
-router.get('/my', orderController.getUserOrders);
-router.get('/:id', orderController.findById);
-router.patch('/:id', orderController.updateOrder);
-router.patch('/:id/cancel', orderController.cancelOrder);
+  router.post('/', validate(createOrderSchema), controller.createOrder);
+  router.get('/my', controller.getUserOrders);
+  router.get('/:id', controller.findById);
+  router.patch('/:id', validate(updateOrderSchema), controller.updateOrder);
+  router.patch('/:id/cancel', controller.cancelOrder);
 
-export default router;
+  return router;
+}
+
+export default createOrderRouter();

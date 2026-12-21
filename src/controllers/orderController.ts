@@ -1,67 +1,82 @@
-import { Response, NextFunction } from 'express';
-import { orderService } from '../services/orderService.js';
-import { AuthenticatedRequest } from '../middlewares/authMiddleware.js';
+import { Request, Response, NextFunction } from 'express';
+import { orderService as defaultOrderService } from '../services/orderService.js';
+
 import { UnauthorizedException } from '../errors/UnauthorizedException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
+import { sendSuccess } from '../utils/apiResponse.js';
+import { getParam } from '../utils/getParam.js';
+import type { CreateOrderDTO, UpdateOrderDataDTO } from '../types/order.types.js';
 
-function getAuthUser(req: AuthenticatedRequest) {
+function getAuthUser(req: Request) {
   if (!req.user) {
     throw new UnauthorizedException(ErrorMessages.UNAUTHORIZED);
   }
   return req.user;
 }
 
-export const orderController = {
-  async getUserOrders(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try {
-      const { userId } = getAuthUser(req);
-      const orders = await orderService.getUserOrders(userId);
-      res.status(200).json({ status: 'success', data: orders });
-    } catch (error) {
-      next(error);
-    }
-  },
+export function createOrderController(service = defaultOrderService) {
+  return {
+    async getUserOrders(req: Request, res: Response, next: NextFunction) {
+      try {
+        const { userId } = getAuthUser(req);
+        const result = await service.getUserOrders(userId);
+        return sendSuccess(res, 200, { data: result });
+      } catch (error) {
+        next(error);
+      }
+    },
 
-  async findById(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-  try {
-    const { userId, role } = getAuthUser(req);
-    const { id } = req.params;
-    const order = await orderService.getOrderById(id as string, userId, role);
-    res.status(200).json({ status: 'success', data: order });
-  } catch (error) {
-    next(error);
-  }
-},
+    async findById(req: Request, res: Response, next: NextFunction) {
+      try {
+        const { userId, role } = getAuthUser(req);
+        const id = getParam(req, res, 'id');
+        const result = await service.getOrderById(id, userId, role);
+        return sendSuccess(res, 200, { data: result });
+      } catch (error) {
+        next(error);
+      }
+    },
 
-  async createOrder(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try {
-      const { userId } = getAuthUser(req);
-      const newOrder = await orderService.create(userId, req.body);
-      res.status(201).json({ status: 'success', data: newOrder });
-    } catch (error) {
-      next(error);
-    }
-  },
+    async createOrder(
+      req: Request,
+      res: Response,
+      next: NextFunction
+    ) {
+      try {
+        const { userId } = getAuthUser(req);
+        const result = await service.create(userId, req.body);
+        return sendSuccess(res, 201, { data: result });
+      } catch (error) {
+        next(error);
+      }
+    },
 
-  async updateOrder(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try {
-      const { userId } = getAuthUser(req);
-      const { id } = req.params;
-      const updatedOrder = await orderService.update(id as string, userId, req.body);
-      res.status(200).json({ status: 'success', data: updatedOrder });
-    } catch (error) {
-      next(error);
-    }
-  },
+    async updateOrder(
+      req: Request<Record<string, string>, unknown, UpdateOrderDataDTO>,
+      res: Response,
+      next: NextFunction
+    ) {
+      try {
+        const { userId } = getAuthUser(req);
+        const id = getParam(req, res, 'id');
+        const result = await service.update(id, userId, req.body);
+        return sendSuccess(res, 200, { data: result });
+      } catch (error) {
+        next(error);
+      }
+    },
 
-  async cancelOrder(req: AuthenticatedRequest, res: Response, next: NextFunction) {
-    try {
-      const { userId } = getAuthUser(req);
-      const { id } = req.params;
-      const cancelledOrder = await orderService.cancelOrder(id as string, userId);
-      res.status(200).json({ status: 'success', data: cancelledOrder });
-    } catch (error) {
-      next(error);
-    }
-  },
-};
+    async cancelOrder(req: Request, res: Response, next: NextFunction) {
+      try {
+        const { userId, role } = getAuthUser(req);
+        const id = getParam(req, res, 'id');
+        const result = await service.cancelOrder(id, userId, role);
+        return sendSuccess(res, 200, { data: result });
+      } catch (error) {
+        next(error);
+      }
+    },
+  };
+}
+
+export const orderController = createOrderController();

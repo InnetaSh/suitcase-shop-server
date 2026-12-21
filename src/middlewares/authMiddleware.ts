@@ -4,16 +4,8 @@ import { UnauthorizedException } from '../errors/UnauthorizedException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
 import { ForbiddenException } from '../errors/ForbiddenException.js';
 
-export interface AuthenticatedRequest extends Request {
-    user?: {
-        userId: string;
-        email: string;
-        role: string;
-    };
-}
-
 export const authMiddleware = (
-    req: AuthenticatedRequest,
+    req: Request,
     res: Response,
     next: NextFunction
 ) => {
@@ -42,7 +34,7 @@ export const authMiddleware = (
 
 export const requireRole = (role: string) => {
     return (
-        req: AuthenticatedRequest,
+        req: Request,
         res: Response,
         next: NextFunction
     ) => {

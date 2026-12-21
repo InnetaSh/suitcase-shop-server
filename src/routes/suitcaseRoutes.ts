@@ -1,65 +1,98 @@
 import { Router } from 'express';
-import { suitcaseController } from '../controllers/suitcaseController.js';
+import { suitcaseController as defaultSuitcaseController } from '../controllers/suitcaseController.js';
 import { authMiddleware, requireRole } from '../middlewares/authMiddleware.js';
-import { uploadImageMiddleware } from '../middlewares/uploadMiddleware.js';
+import { uploadImageMiddleware, validateUploadedImages } from '../middlewares/uploadMiddleware.js';
+import { validate } from '../middlewares/validateMiddleware.js';
+import {
+  uuidParamSchema,
+  variantParamsSchema,
+  suitcaseQuerySchema,
+} from '../validators/commonValidator.js';
+import {
+  createSuitcaseSchema,
+  updateSuitcaseModelSchema,
+  addVariantSchema,
+  updateVariantSchema,
+  updateVariantGallerySchema,
+} from '../validators/suitcaseValidator.js';
 
-const router = Router();
+export function createSuitcaseRouter(controller = defaultSuitcaseController) {
+  const router = Router();
 
-router.get('/', suitcaseController.getSuitcases);
-router.get('/:id', suitcaseController.getSuitcaseById);
+  router.get('/', validate(suitcaseQuerySchema, 'query'), controller.getSuitcases);
+  router.get('/:id', validate(uuidParamSchema, 'params'), controller.getSuitcaseById);
 
-router.post(
-  '/',
-  authMiddleware,
-  requireRole('ADMIN'),
-  uploadImageMiddleware.single('image'),
-  suitcaseController.createSuitcase
-);
+  router.post(
+    '/',
+    authMiddleware,
+    requireRole('ADMIN'),
+    uploadImageMiddleware.single('image'),
+    validateUploadedImages,
+    validate(createSuitcaseSchema),
+    controller.createSuitcase
+  );
 
-router.patch(
-  '/:id',
-  authMiddleware,
-  requireRole('ADMIN'),
-  uploadImageMiddleware.single('image'),
-  suitcaseController.updateSuitcaseModel
-);
+  router.patch(
+    '/:id',
+    authMiddleware,
+    requireRole('ADMIN'),
+    validate(uuidParamSchema, 'params'),
+    uploadImageMiddleware.single('image'),
+    validateUploadedImages,
+    validate(updateSuitcaseModelSchema),
+    controller.updateSuitcaseModel
+  );
 
-router.delete(
-  '/:id',
-  authMiddleware,
-  requireRole('ADMIN'),
-  suitcaseController.deleteSuitcase
-);
+  router.delete(
+    '/:id',
+    authMiddleware,
+    requireRole('ADMIN'),
+    validate(uuidParamSchema, 'params'),
+    controller.deleteSuitcase
+  );
 
-router.post(
-  '/:id/variants',
-  authMiddleware,
-  requireRole('ADMIN'),
-  uploadImageMiddleware.single('image'),
-  suitcaseController.addVariant
-);
+  router.post(
+    '/:id/variants',
+    authMiddleware,
+    requireRole('ADMIN'),
+    validate(uuidParamSchema, 'params'),
+    uploadImageMiddleware.single('image'),
+    validateUploadedImages,
+    validate(addVariantSchema),
+    controller.addVariant
+  );
 
-router.patch(
-  '/:id/variants/:variantId',
-  authMiddleware,
-  requireRole('ADMIN'),
-  uploadImageMiddleware.single('image'),
-  suitcaseController.updateVariant
-);
+  router.patch(
+    '/:id/variants/:variantId',
+    authMiddleware,
+    requireRole('ADMIN'),
+    validate(variantParamsSchema, 'params'),
+    uploadImageMiddleware.single('image'),
+    validateUploadedImages,
+    validate(updateVariantSchema),
+    controller.updateVariant
+  );
 
-router.patch(
-  '/:id/variants/:variantId/gallery',
-  authMiddleware,
-  requireRole('ADMIN'),
-  uploadImageMiddleware.array('files', 10),
-  suitcaseController.updateVariantGallery
-);
+  router.patch(
+    '/:id/variants/:variantId/gallery',
+    authMiddleware,
+    requireRole('ADMIN'),
+    validate(variantParamsSchema, 'params'),
+    uploadImageMiddleware.array('files', 10),
+    validateUploadedImages,
+    validate(updateVariantGallerySchema),
+    controller.updateVariantGallery
+  );
 
-router.delete(
-  '/:id/variants/:variantId',
-  authMiddleware,
-  requireRole('ADMIN'),
-  suitcaseController.deleteVariant
-);
+  router.delete(
+    '/:id/variants/:variantId',
+    authMiddleware,
+    requireRole('ADMIN'),
+    validate(variantParamsSchema, 'params'),
+    controller.deleteVariant
+  );
 
-export default router;
+  return router;
+}
+
+export default createSuitcaseRouter();
