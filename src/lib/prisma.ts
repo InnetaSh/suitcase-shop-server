@@ -31,3 +31,10 @@ if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.prisma = prisma;
   globalForPrisma.pgPool = pool;
 }
+
+export async function disconnectPrisma(): Promise<void> {
+  await prisma.$disconnect();
+  await pool.end();
+  globalForPrisma.prisma = undefined;
+  globalForPrisma.pgPool = undefined;
+}

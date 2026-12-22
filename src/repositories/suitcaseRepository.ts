@@ -34,77 +34,6 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       });
     },
 
-    async findPaginated(query: SuitcaseQueryDTO = {}) {
-      const rawPage = Number(query.page);
-      const rawLimit = Number(query.limit);
-
-      const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-      const limit =
-        Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 12;
-      const skip = (page - 1) * limit;
-
-      const where: Prisma.SuitcaseModelWhereInput = {
-        ...(query.category
-          ? { category: { equals: query.category, mode: 'insensitive' } }
-          : {}),
-        ...(query.search
-          ? {
-            OR: [
-              { title: { contains: query.search, mode: 'insensitive' } },
-              { brand: { contains: query.search, mode: 'insensitive' } },
-            ],
-          }
-          : {}),
-        ...(query.color || query.size
-          ? {
-            variants: {
-              some: {
-                ...(query.color
-                  ? { color: { equals: query.color, mode: 'insensitive' } }
-                  : {}),
-                ...(query.size
-                  ? { size: { equals: query.size, mode: 'insensitive' } }
-                  : {}),
-              },
-            },
-          }
-          : {}),
-      };
-
-      let orderBy: Prisma.SuitcaseModelOrderByWithRelationInput;
-      switch (query.sort) {
-        case 'title-asc':
-          orderBy = { title: 'asc' };
-          break;
-        case 'title-desc':
-          orderBy = { title: 'desc' };
-          break;
-        case 'brand-asc':
-          orderBy = { brand: 'asc' };
-          break;
-        default:
-          orderBy = { createdAt: 'desc' };
-          break;
-      }
-
-      const [items, total] = await db.$transaction([
-        db.suitcaseModel.findMany({
-          where,
-          orderBy,
-          skip,
-          take: limit,
-          include: {
-            variants: {
-              include: { stock: true },
-            },
-          },
-        }),
-        db.suitcaseModel.count({ where }),
-      ]);
-
-      return { items, total, page, limit };
-    },
-
     async findVariantsPaginated(query: SuitcaseQueryDTO = {}) {
       const rawPage = Number(query.page);
       const rawLimit = Number(query.limit);
@@ -114,54 +43,99 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
         Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 12;
       const skip = (page - 1) * limit;
 
-      const where: Prisma.SuitcaseVariantWhereInput = {
-        ...(query.color
-          ? { color: { equals: query.color, mode: 'insensitive' } }
-          : {}),
-        ...(query.size
-          ? { size: { equals: query.size, mode: 'insensitive' } }
-          : {}),
-        ...((query.category || query.search)
-          ? {
-            model: {
-              ...(query.category
-                ? { category: { equals: query.category, mode: 'insensitive' } }
-                : {}),
-              ...(query.search
-                ? {
-                  OR: [
-                    { title: { contains: query.search, mode: 'insensitive' } },
-                    { brand: { contains: query.search, mode: 'insensitive' } },
-                  ],
-                }
-                : {}),
-            },
-          }
-          : {}),
-      };
+      const salesStatus = query.salesStatus ?? query.onSale;
+      const priceFilter: Prisma.DecimalFilter<'SuitcaseVariant'> = {};
 
-      let orderBy: Prisma.SuitcaseVariantOrderByWithRelationInput;
+      if (query.minPrice !== undefined && Number.isFinite(query.minPrice)) {
+        priceFilter.gte = new Prisma.Decimal(query.minPrice);
+      }
+      if (query.maxPrice !== undefined && Number.isFinite(query.maxPrice)) {
+        priceFilter.lte = new Prisma.Decimal(query.maxPrice);
+      }
+
+      const andConditions: Prisma.SuitcaseVariantWhereInput[] = [];
+
+      if (query.color) {
+        andConditions.push({
+          color: { equals: query.color, mode: 'insensitive' },
+        });
+      }
+
+      if (query.size) {
+        andConditions.push({
+          size: { equals: query.size, mode: 'insensitive' },
+        });
+      }
+
+      if (salesStatus !== undefined) {
+        andConditions.push({ salesStatus });
+      }
+
+      if (Object.keys(priceFilter).length > 0) {
+        andConditions.push({ price: priceFilter });
+      }
+
+      if (query.category) {
+        andConditions.push({
+          model: { category: { equals: query.category, mode: 'insensitive' } },
+        });
+      }
+
+      if (query.brand) {
+        andConditions.push({
+          model: { brand: { equals: query.brand, mode: 'insensitive' } },
+        });
+      }
+
+      if (query.search) {
+        andConditions.push({
+          OR: [
+            { sku: { contains: query.search, mode: 'insensitive' } },
+            { color: { contains: query.search, mode: 'insensitive' } },
+            {
+              model: {
+                OR: [
+                  { title: { contains: query.search, mode: 'insensitive' } },
+                  { brand: { contains: query.search, mode: 'insensitive' } },
+                ],
+              },
+            },
+          ],
+        });
+      }
+
+      const where: Prisma.SuitcaseVariantWhereInput =
+        andConditions.length > 0 ? { AND: andConditions } : {};
+
+      let orderBy: Prisma.SuitcaseVariantOrderByWithRelationInput[];
       switch (query.sort) {
         case 'price-low':
-          orderBy = { price: 'asc' };
+          orderBy = [{ price: 'asc' }, { id: 'asc' }];
           break;
         case 'price-high':
-          orderBy = { price: 'desc' };
+          orderBy = [{ price: 'desc' }, { id: 'asc' }];
           break;
         case 'popularity':
-          orderBy = { popularity: 'desc' };
+          orderBy = [{ popularity: 'desc' }, { model: { createdAt: 'desc' } }];
+          break;
+        case 'rating':
+          orderBy = [
+            { model: { avgRating: 'desc' } },
+            { model: { reviewsCount: 'desc' } },
+            { popularity: 'desc' },
+          ];
           break;
         case 'title-asc':
-          orderBy = { model: { title: 'asc' } };
+          orderBy = [{ model: { title: 'asc' } }, { price: 'asc' }];
           break;
         case 'title-desc':
-          orderBy = { model: { title: 'desc' } };
+          orderBy = [{ model: { title: 'desc' } }, { price: 'asc' }];
           break;
         case 'brand-asc':
-          orderBy = { model: { brand: 'asc' } };
+          orderBy = [{ model: { brand: 'asc' } }, { model: { title: 'asc' } }];
           break;
         default:
-          orderBy = { model: { createdAt: 'desc' } };
+          orderBy = [{ model: { createdAt: 'desc' } }, { id: 'asc' }];
           break;
       }
 

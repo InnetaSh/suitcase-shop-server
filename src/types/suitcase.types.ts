@@ -64,10 +64,15 @@ export interface SuitcaseQueryDTO {
   page?: number;
   limit?: number;
   category?: string;
+  brand?: string;
   color?: string;
   size?: string;
   search?: string;
   sort?: SuitcaseSortOption;
+  minPrice?: number;
+  maxPrice?: number;
+  salesStatus?: boolean;
+  onSale?: boolean;
 }
 
 export interface PaginationMeta {

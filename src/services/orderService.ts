@@ -22,6 +22,29 @@ const defaultDeps: OrderServiceDeps = {
   stockService: defaultStockService,
 };
 
+const DISCOUNT_THRESHOLD = 3000;
+const DISCOUNT_RATE = 0.1;
+const SHIPPING_COST = 30;
+
+function roundMoney(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+export function calculateOrderTotals(rawSubtotal: number) {
+  const subtotal = roundMoney(Math.max(0, rawSubtotal));
+  const discount =
+    subtotal > DISCOUNT_THRESHOLD ? roundMoney(subtotal * DISCOUNT_RATE) : 0;
+  const shippingCost = subtotal > 0 ? SHIPPING_COST : 0;
+  const totalPrice = roundMoney(subtotal - discount + shippingCost);
+
+  return {
+    subtotal,
+    discount,
+    shippingCost,
+    totalPrice,
+  };
+}
+
 export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
   const {
     orderRepository,
@@ -87,7 +110,7 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
       const variantMap = new Map(variants.map((variant) => [variant.id, variant]));
       const stockMap = new Map(stocks.map((stock) => [stock.variantId, stock]));
 
-      let totalPrice = 0;
+      let subtotal = 0;
       const validatedItems: { variantId: string; quantity: number; price: number }[] = [];
 
       for (const [variantId, totalQuantity] of groupedQuantities.entries()) {
@@ -102,7 +125,7 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
         }
 
         const unitPrice = Number(variant.price);
-        totalPrice += unitPrice * totalQuantity;
+        subtotal += unitPrice * totalQuantity;
 
         validatedItems.push({
           variantId: variant.id,
@@ -111,15 +134,26 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
         });
       }
 
-      totalPrice = Math.round(totalPrice * 100) / 100;
+      const pricing = calculateOrderTotals(subtotal);
 
-      return await orderRepository.createOrder({
+      const createdOrder = await orderRepository.createOrder({
         userId,
         shippingAddress: dto.shippingAddress,
         phone: dto.phone,
         items: validatedItems,
-        totalPrice,
+        subtotal: pricing.subtotal,
+        discount: pricing.discount,
+        shippingCost: pricing.shippingCost,
+        totalPrice: pricing.totalPrice,
       });
+
+      return {
+        ...createdOrder,
+        subtotal: pricing.subtotal,
+        discount: pricing.discount,
+        shippingCost: pricing.shippingCost,
+        totalPrice: pricing.totalPrice,
+      };
     },
 
     async getUserOrders(userId: string) {

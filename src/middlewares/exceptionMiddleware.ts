@@ -42,11 +42,15 @@ function getMulterErrorResponse(err: multer.MulterError) {
 
 export const exceptionMiddleware = (
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ) => {
-  console.error('🔥 Exception Caught:', err);
+  const requestId =
+    (res.locals as { correlationId?: string } | undefined)?.correlationId ??
+    (req.headers['x-request-id'] as string | undefined);
+
+  console.error('🔥 Exception Caught:', { requestId, err });
 
   if (err instanceof BaseException) {
     return sendError(res, err.statusCode, {
@@ -61,6 +65,11 @@ export const exceptionMiddleware = (
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {
+      case 'P2000':
+        return sendError(res, 400, {
+          message: 'Input value is too long',
+        });
+
       case 'P2002':
         return sendError(res, 409, {
           message: 'Record with this unique value already exists',
@@ -85,7 +94,10 @@ export const exceptionMiddleware = (
 
   if (err instanceof mongoose.Error.ValidationError) {
     return sendError(res, 400, {
-      message: err.message,
+      message:
+        process.env.NODE_ENV === 'production'
+          ? 'Validation error'
+          : err.message,
     });
   }
 

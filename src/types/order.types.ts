@@ -8,9 +8,17 @@ export interface CreateOrderDataDTO {
     price: number;
   }[];
   totalPrice: number;
+  subtotal: number;
+  discount: number;
+  shippingCost: number;
 }
 
-export interface UpdateOrderDataDTO extends Partial<Omit<CreateOrderDataDTO, 'items' | 'userId'>> {}
+export interface UpdateOrderDataDTO extends Partial<Omit<CreateOrderDataDTO, 'items' | 'userId'>> { }
+
+export interface UpdateOrderContactDTO {
+  shippingAddress?: string;
+  phone?: string;
+}
 
 export interface CreateOrderDTO {
   shippingAddress: string;

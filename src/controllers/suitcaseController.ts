@@ -11,6 +11,7 @@ import {
 } from '../types/suitcase.types.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 import { getParam } from '../utils/getParam.js';
+import { getValidatedQuery } from '../utils/getValidatedQuery.js';
 
 import type { GalleryPlanItem } from '../types/suitcase.types.js';
 
@@ -18,7 +19,7 @@ import type { GalleryPlanItem } from '../types/suitcase.types.js';
 export function createSuitcaseController(suitcaseService = defaultSuitcaseService) {
   return {
     async getSuitcases(req: Request, res: Response) {
-      const query = (res.locals.query ?? req.query) as SuitcaseQueryDTO;
+     const query = getValidatedQuery<SuitcaseQueryDTO>(req, res);
       const result = await suitcaseService.getFilteredSuitcases(query);
       return sendSuccess(res, 200, { data: result });
     },

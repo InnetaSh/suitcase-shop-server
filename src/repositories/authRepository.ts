@@ -3,6 +3,14 @@ import { prisma as defaultPrisma } from '../lib/prisma.js';
 
 import { RegisterUserDTO } from '../types/auth.types.js';
 
+export interface CreateSessionInput {
+  userId: string;
+  tokenHash: string;
+  userAgent?: string | null;
+  ip?: string | null;
+  expiresAt: Date;
+}
+
 export function createAuthRepository(db: PrismaClient = defaultPrisma) {
   return {
     async findByEmail(email: string) {
@@ -23,10 +31,42 @@ export function createAuthRepository(db: PrismaClient = defaultPrisma) {
       });
     },
 
-    async updateRefreshToken(id: string, refreshToken: string | null) {
-      return await db.user.update({
+    async createSession(data: CreateSessionInput) {
+      return await db.session.create({
+        data: {
+          userId: data.userId,
+          tokenHash: data.tokenHash,
+          userAgent: data.userAgent ?? null,
+          ip: data.ip ?? null,
+          expiresAt: data.expiresAt,
+        },
+      });
+    },
+
+    async findSessionByTokenHash(tokenHash: string) {
+      return await db.session.findUnique({
+        where: { tokenHash },
+      });
+    },
+
+    async revokeSessionById(id: string) {
+      return await db.session.update({
         where: { id },
-        data: { refreshToken },
+        data: { revokedAt: new Date() },
+      });
+    },
+
+    async revokeSessionByTokenHash(tokenHash: string) {
+      return await db.session.updateMany({
+        where: { tokenHash, revokedAt: null },
+        data: { revokedAt: new Date() },
+      });
+    },
+
+    async revokeAllUserSessions(userId: string) {
+      return await db.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
       });
     },
   };

@@ -1,36 +1,94 @@
-import { Request, Response } from 'express';
+import type { Request, Response, CookieOptions } from 'express';
 import { authService as defaultAuthService } from '../services/authService.js';
-
-import { UnauthorizedException } from '../errors/UnauthorizedException.js';
-import { ErrorMessages } from '../constants/errorMessages.js';
 import { sendSuccess } from '../utils/apiResponse.js';
+
+const REFRESH_COOKIE_NAME = 'refreshToken';
+const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+function getRefreshCookieOptions(): CookieOptions {
+  const isProd = process.env.NODE_ENV === 'production';
+
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+    path: '/api/auth',
+    maxAge: REFRESH_COOKIE_MAX_AGE_MS,
+  };
+}
+
+function getSessionMeta(req: Request) {
+  return {
+    userAgent: req.get('user-agent') ?? undefined,
+    ip: req.ip,
+  };
+}
 
 export function createAuthController(service = defaultAuthService) {
   return {
     async register(req: Request, res: Response) {
-      const user = await service.register(req.body);
-      return sendSuccess(res, 201, { data: user });
+      const result = await service.register(req.body, getSessionMeta(req));
+
+      res.cookie(
+        REFRESH_COOKIE_NAME,
+        result.refreshToken,
+        getRefreshCookieOptions()
+      );
+
+      return sendSuccess(res, 201, {
+        data: {
+          accessToken: result.accessToken,
+          user: result.user,
+        },
+      });
     },
 
     async login(req: Request, res: Response) {
-      const result = await service.login(req.body);
-      return sendSuccess(res, 200, { data: result });
+      const result = await service.login(req.body, getSessionMeta(req));
+
+      res.cookie(
+        REFRESH_COOKIE_NAME,
+        result.refreshToken,
+        getRefreshCookieOptions()
+      );
+
+      return sendSuccess(res, 200, {
+        data: {
+          accessToken: result.accessToken,
+          user: result.user,
+        },
+      });
     },
 
     async refresh(req: Request, res: Response) {
-      const { refreshToken } = req.body;
-      const tokens = await service.refreshTokens(refreshToken);
-      return sendSuccess(res, 200, { data: tokens });
+      const incomingRefreshToken =
+        req.cookies?.[REFRESH_COOKIE_NAME] ?? req.body?.refreshToken;
+
+      const tokens = await service.refreshTokens(
+        incomingRefreshToken,
+        getSessionMeta(req)
+      );
+
+      res.cookie(
+        REFRESH_COOKIE_NAME,
+        tokens.refreshToken,
+        getRefreshCookieOptions()
+      );
+
+      return sendSuccess(res, 200, {
+        data: {
+          accessToken: tokens.accessToken,
+        },
+      });
     },
 
     async logout(req: Request, res: Response) {
-      const userId = req.user?.userId;
+      const incomingRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+      const result = await service.logout(incomingRefreshToken);
 
-      if (!userId) {
-        throw new UnauthorizedException(ErrorMessages.UNAUTHORIZED);
-      }
+      const { maxAge: _maxAge, ...clearOptions } = getRefreshCookieOptions();
+      res.clearCookie(REFRESH_COOKIE_NAME, clearOptions);
 
-      const result = await service.logout(userId);
       return sendSuccess(res, 200, { data: result });
     },
   };

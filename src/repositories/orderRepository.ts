@@ -2,7 +2,7 @@ import type { PrismaClient } from '@prisma/client';
 import { prisma as defaultPrisma } from '../lib/prisma.js';
 
 import { BadRequestException } from '../errors/BadRequestException.js';
-import { CreateOrderDataDTO, UpdateOrderDataDTO } from '../types/order.types.js';
+import { CreateOrderDataDTO, UpdateOrderContactDTO } from '../types/order.types.js';
 
 const orderInclude = {
   items: {
@@ -44,6 +44,9 @@ export function createOrderRepository(db: PrismaClient = defaultPrisma) {
             shippingAddress: data.shippingAddress,
             phone: data.phone,
             totalPrice: data.totalPrice,
+            subtotal: data.subtotal,
+            discount: data.discount,
+            shippingCost: data.shippingCost,
             status: 'PENDING',
             items: {
               create: data.items.map((item) => ({
@@ -78,13 +81,12 @@ export function createOrderRepository(db: PrismaClient = defaultPrisma) {
       });
     },
 
-    async update(id: string, data: UpdateOrderDataDTO) {
+    async update(id: string, data: UpdateOrderContactDTO) {
       return await db.order.update({
         where: { id },
         data: {
           ...(data.shippingAddress !== undefined && { shippingAddress: data.shippingAddress }),
           ...(data.phone !== undefined && { phone: data.phone }),
-          ...(data.totalPrice !== undefined && { totalPrice: data.totalPrice }),
         },
         include: orderInclude,
       });
