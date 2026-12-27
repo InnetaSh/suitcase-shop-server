@@ -148,6 +148,25 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       };
     },
 
+    async findVariantTitleById(variantId: string){
+      const variant = await suitcaseRepository.findVariantTitleById(variantId);
+
+      if (!variant || !variant.model) {
+        return null;
+      }
+
+      const title = `${variant.model.brand} ${variant.model.title} — ${variant.color}, ${variant.size}`;
+
+      return {
+        title,
+        brand: variant.model.brand,
+        modelTitle: variant.model.title,
+        color: variant.color,
+        size: variant.size,
+        sku: variant.sku,
+      };
+    },
+
     async getRecommendations(excludeModelId?: string, limit = 4) {
       const safeLimit = Math.min(Math.max(Number(limit) || 4, 1), 12);
       const variants = await suitcaseRepository.findRandomVariantRecommendations(

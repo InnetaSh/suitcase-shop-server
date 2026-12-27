@@ -38,9 +38,9 @@ export function createSuitcaseController(suitcaseService = defaultSuitcaseServic
             : undefined;
 
         const limit = req.query.limit ? Number(req.query.limit) : 4;
-        const items = await suitcaseService.getRecommendations(excludeModelId, limit);
+        const result = await suitcaseService.getRecommendations(excludeModelId, limit);
 
-        res.status(200).json({ data: items });
+        return sendSuccess(res, 200, { data: result });
       } catch (error) {
         next(error);
       }

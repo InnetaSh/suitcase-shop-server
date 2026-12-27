@@ -37,6 +37,8 @@ model User {
   password  String
   fullName  String?
   role      Role      @default(CUSTOMER)
+  shippingAddress String?
+  phone           String?
   deletedAt DateTime?
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt

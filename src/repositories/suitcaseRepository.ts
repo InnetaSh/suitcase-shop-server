@@ -174,6 +174,24 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       });
     },
 
+    async findVariantTitleById(variantId: string) {
+      return await db.suitcaseVariant.findUnique({
+        where: { id: variantId },
+        select: {
+          id: true,
+          color: true,
+          size: true,
+          sku: true,
+          model: {
+            select: {
+              title: true,
+              brand: true,
+            },
+          },
+        },
+      });
+    },
+
     async findVariantBySku(sku: string) {
       return await db.suitcaseVariant.findUnique({
         where: { sku },

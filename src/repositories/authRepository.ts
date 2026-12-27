@@ -11,6 +11,13 @@ export interface CreateSessionInput {
   expiresAt: Date;
 }
 
+export interface UpdateUserInput {
+  fullName?: string | null;
+  email?: string;
+  shippingAddress?: string | null;
+  phone?: string | null;
+}
+
 export function createAuthRepository(db: PrismaClient = defaultPrisma) {
   return {
     async findByEmail(email: string) {
@@ -28,6 +35,23 @@ export function createAuthRepository(db: PrismaClient = defaultPrisma) {
     async create(data: RegisterUserDTO) {
       return await db.user.create({
         data,
+      });
+    },
+
+    async updateUser(id: string, data: UpdateUserInput) {
+      return await db.user.update({
+        where: { id },
+        data,
+        select: {
+          id: true,
+          email: true,
+          fullName: true,
+          role: true,
+          shippingAddress: true,
+          phone: true,
+          createdAt: true,
+          updatedAt: true,
+        },
       });
     },
 

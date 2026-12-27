@@ -1,4 +1,4 @@
-import type { Request, Response, CookieOptions } from 'express';
+import type { Request, Response, CookieOptions, NextFunction } from 'express';
 import { authService as defaultAuthService } from '../services/authService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
@@ -90,6 +90,34 @@ export function createAuthController(service = defaultAuthService) {
       res.clearCookie(REFRESH_COOKIE_NAME, clearOptions);
 
       return sendSuccess(res, 200, { data: result });
+    },
+
+    async getMe(req: Request, res: Response, next: NextFunction) {
+      try {
+        const userId = req.user?.userId;
+        const user = await service.getCurrentUserById(userId as string);
+        return sendSuccess(res, 200, { data: { user } });
+      } catch (error) {
+        next(error);
+      }
+    },
+
+    async updateMe(req: Request, res: Response, next: NextFunction) {
+      try {
+        const userId = req.user!.userId;
+        const { fullName, email, shippingAddress, phone } = req.body ?? {};
+
+        const user = await service.updateUserInfo(userId, {
+          fullName,
+          email,
+          shippingAddress,
+          phone,
+        });
+
+        return sendSuccess(res, 200, { data: { user } });
+      } catch (error) {
+        next(error);
+      }
     },
   };
 }

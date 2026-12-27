@@ -10,6 +10,13 @@ export interface LoginUserDTO {
   password: string;
 }
 
+export interface UpdateUserDTO {
+  fullName?: string | null;
+  email?: string;
+  shippingAddress?: string | null;
+  phone?: string | null;
+}
+
 
 export interface JwtPayload {
   userId: string;

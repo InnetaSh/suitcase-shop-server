@@ -1,37 +1,34 @@
 import rateLimit from 'express-rate-limit';
+import { sendError } from '../utils/apiResponse.js';
 
-export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    status: 'error',
-    statusCode: 429,
-    message: 'Too many login/register attempts, please try again after 15 minutes',
-  },
-});
+function createApiLimiter(windowMs: number, max: number, message: string) {
+  return rateLimit({
+    windowMs,
+    max,
+    standardHeaders: true,
+    legacyHeaders: false,
+    handler: (_req, res) => {
+      return sendError(res, 429, { message });
+    },
+  });
+}
 
-export const refreshLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 60,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    status: 'error',
-    statusCode: 429,
-    message: 'Too many token refresh requests, please try again later',
-  },
-});
+const FIFTEEN_MINUTES = 15 * 60 * 1000;
 
-export const apiLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 200,
-  standardHeaders: true,
-  legacyHeaders: false,
-  message: {
-    status: 'error',
-    statusCode: 429,
-    message: 'Too many API requests, please try again later',
-  },
-});
+export const authLimiter = createApiLimiter(
+  FIFTEEN_MINUTES,
+  10,
+  'Too many login/register attempts, please try again after 15 minutes'
+);
+
+export const refreshLimiter = createApiLimiter(
+  FIFTEEN_MINUTES,
+  60,
+  'Too many token refresh requests, please try again later'
+);
+
+export const apiLimiter = createApiLimiter(
+  FIFTEEN_MINUTES,
+  200,
+  'Too many API requests, please try again later'
+);

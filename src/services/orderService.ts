@@ -6,7 +6,7 @@ import { BadRequestException } from '../errors/BadRequestException.js';
 import { ForbiddenException } from '../errors/ForbiddenException.js';
 import { NotFoundException } from '../errors/NotFoundException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
-import { UpdateOrderDataDTO, CreateOrderDTO } from '../types/order.types.js';
+import { UpdateOrderContactDTO, CreateOrderDTO } from '../types/order.types.js';
 
 export interface OrderServiceDeps {
   orderRepository: typeof defaultOrderRepository;
@@ -90,6 +90,20 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
         throw new NotFoundException('User not found');
       }
 
+      const profilePatch: { shippingAddress?: string; phone?: string } = {};
+
+      if (!user.shippingAddress?.trim() && dto.shippingAddress) {
+        profilePatch.shippingAddress = dto.shippingAddress.trim();
+      }
+
+      if (!user.phone?.trim() && dto.phone) {
+        profilePatch.phone = dto.phone.trim();
+      }
+
+      if (Object.keys(profilePatch).length > 0) {
+        await authRepository.updateUser(userId, profilePatch);
+      }
+
       const groupedQuantities = new Map<string, number>();
       for (const item of dto.items) {
         if (item.quantity <= 0) {
@@ -171,10 +185,10 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
       return order;
     },
 
-    async update(id: string, userId: string, data: UpdateOrderDataDTO) {
+    async update(id: string, userId: string, data: UpdateOrderContactDTO) {
       await getPendingOrderForActor(id, userId);
 
-      const allowedData: UpdateOrderDataDTO = {
+      const allowedData: UpdateOrderContactDTO = {
         ...(data.shippingAddress !== undefined && { shippingAddress: data.shippingAddress }),
         ...(data.phone !== undefined && { phone: data.phone }),
       };
