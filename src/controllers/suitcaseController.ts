@@ -31,7 +31,6 @@ export function createSuitcaseController(suitcaseService = defaultSuitcaseServic
     },
 
     async getRecommendations(req: Request, res: Response, next: NextFunction) {
-      try {
         const excludeModelId =
           typeof req.query.excludeModelId === 'string' && req.query.excludeModelId.trim()
             ? req.query.excludeModelId.trim()
@@ -41,9 +40,6 @@ export function createSuitcaseController(suitcaseService = defaultSuitcaseServic
         const result = await suitcaseService.getRecommendations(excludeModelId, limit);
 
         return sendSuccess(res, 200, { data: result });
-      } catch (error) {
-        next(error);
-      }
     },
 
     async createSuitcase(req: Request, res: Response) {

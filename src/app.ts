@@ -10,7 +10,7 @@ import { container as defaultContainer, type AppContainer } from './container.js
 import { createSuitcaseRouter } from './routes/suitcaseRoutes.js';
 import { createAuthRouter } from './routes/authRoutes.js';
 import { createReviewRouter } from './routes/reviewRoutes.js';
-import { createOrderRouter } from './routes/order.routes.js';
+import { createOrderRouter } from './routes/orderRoutes.js';
 
 import { correlationIdMiddleware } from './middlewares/correlationIdMiddleware.js';
 import { requestLoggingMiddleware } from './middlewares/requestLoggingMiddleware.js';

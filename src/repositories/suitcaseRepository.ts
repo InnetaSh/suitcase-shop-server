@@ -219,7 +219,9 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       const models = await db.suitcaseModel.findMany({
         where: excludeModelId ? { id: { not: excludeModelId } } : undefined,
         include: {
-          variants: true,
+          variants: {
+            include: { stock: true },
+          },
         },
       });
 

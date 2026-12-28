@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { ReviewModel as DefaultReviewModel } from '../models/Review.js';
+import { ReviewModel as DefaultReviewModel, type IReview } from '../models/Review.js';
 import { CreateReviewDTO, CreateReplyDTO, UpdateReviewDTO } from '../types/review.types.js';
 
 function isValidObjectId(id: string): boolean {
@@ -88,30 +88,41 @@ export function createReviewRepository(ReviewModel: typeof DefaultReviewModel = 
       }
 
       const rootObjectId = new mongoose.Types.ObjectId(id);
-      const target = await ReviewModel.findById(rootObjectId).lean();
-      if (!target) {
+
+      type DeleteWithRepliesNode = Omit<IReview, keyof mongoose.Document> & {
+        _id: mongoose.Types.ObjectId;
+        idsToDelete: mongoose.Types.ObjectId[];
+      };
+
+      const [node] = await ReviewModel.aggregate<DeleteWithRepliesNode>([
+        { $match: { _id: rootObjectId } },
+        {
+          $graphLookup: {
+            from: ReviewModel.collection.name,
+            startWith: '$_id',
+            connectFromField: '_id',
+            connectToField: 'parentId',
+            as: 'descendants',
+            maxDepth: 20,
+          },
+        },
+        {
+          $set: {
+            idsToDelete: {
+              $concatArrays: [['$_id'], '$descendants._id'],
+            },
+          },
+        },
+        { $unset: 'descendants' },
+      ]);
+
+      if (!node) {
         return null;
       }
 
-      const idsToDelete: mongoose.Types.ObjectId[] = [rootObjectId];
-      let currentParentIds: mongoose.Types.ObjectId[] = [rootObjectId];
-
-      while (currentParentIds.length > 0) {
-        const children = await ReviewModel.find(
-          { parentId: { $in: currentParentIds } },
-          { _id: 1 }
-        ).lean();
-
-        if (children.length === 0) {
-          break;
-        }
-
-        const childIds = children.map((child) => child._id as mongoose.Types.ObjectId);
-        idsToDelete.push(...childIds);
-        currentParentIds = childIds;
-      }
-
+      const { idsToDelete, ...target } = node;
       await ReviewModel.deleteMany({ _id: { $in: idsToDelete } });
+
       return target;
     },
 

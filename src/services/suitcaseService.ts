@@ -104,11 +104,6 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       }
     },
 
-    // async getAllSuitcases() {
-    //   const suitcases = await suitcaseRepository.findAll();
-    //   return this.attachRatings(suitcases);
-    // },
-
     async getFilteredSuitcases(query: SuitcaseQueryDTO) {
       const { items, total, page, limit } = await suitcaseRepository.findVariantsPaginated(query);
       let enriched = await this.attachVariantRatings(items);
@@ -508,7 +503,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       ];
 
       const deletedSuitcase = await db.$transaction(async (tx) => {
-        const deleted = await tx.suitcaseModel.delete({ where: { id } });
+        const deleted = await suitcaseRepository.delete( id, tx );
         await cleanupJobRepo.enqueueMany(jobs, tx);
         return deleted;
       });
