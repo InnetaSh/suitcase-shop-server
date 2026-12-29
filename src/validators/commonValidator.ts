@@ -60,3 +60,11 @@ export const suitcaseQuerySchema = z
     ...data,
     salesStatus: data.salesStatus ?? data.onSale,
   }));
+
+export const suitcaseIdParamSchema = z.object({
+  suitcaseId: z.string().uuid('Invalid suitcase id format'),
+});
+
+export const reviewIdParamSchema = z.object({
+  reviewId: z.string().uuid('Invalid review id format'),
+});

@@ -23,8 +23,10 @@ import { ConflictException } from '../errors/ConflictException.js';
 import { BadRequestException } from '../errors/BadRequestException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
 import { generateSku } from '../utils/skuGenerator.js';
+import { generateSlug, withSlugSuffix } from '../utils/slugGenerator.js';
 
 import type { GalleryPlanItem, SuitcaseQueryDTO } from '../types/suitcase.types.js';
+import { isSlugUniqueConflict } from '../utils/prismaErrors.js';
 
 export interface SuitcaseServiceDeps {
   db?: PrismaClient;
@@ -143,7 +145,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       };
     },
 
-    async findVariantTitleById(variantId: string){
+    async findVariantTitleById(variantId: string) {
       const variant = await suitcaseRepository.findVariantTitleById(variantId);
 
       if (!variant || !variant.model) {
@@ -176,6 +178,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       const uploadedUrl = file
         ? await cloudinaryService.uploadImage(file, 'models')
         : null;
+      const baseSlug = generateSlug(data.title);
 
       const processedVariants = await Promise.all(
         (data.variants ?? []).map(async (variant) => {
@@ -196,11 +199,26 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       );
 
       try {
-        return await suitcaseRepository.create({
-          ...data,
-          ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
-          variants: processedVariants,
-        });
+        const maxAttempts = 5;
+
+        for (let attempt = 0; attempt < maxAttempts; attempt++) {
+          const slug = withSlugSuffix(baseSlug, attempt);
+          try {
+            return await suitcaseRepository.create({
+              ...data,
+              slug,
+              ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
+              variants: processedVariants,
+            });
+          } catch (error) {
+            if (isSlugUniqueConflict(error) && attempt < maxAttempts - 1) {
+              continue;
+            }
+            throw error;
+          }
+        }
+
+        throw new ConflictException('Failed to generate a unique slug for suitcase model');
       } catch (error) {
         if (uploadedUrl) {
           await cloudinaryService
@@ -221,6 +239,12 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       if (!existingModel) {
         throw new NotFoundException(ErrorMessages.SUITCASE_NOT_FOUND);
       }
+      const nextTitle = data.title?.trim();
+      const prevTitle = existingModel.title.trim();
+      const baseSlug =
+        nextTitle && nextTitle !== prevTitle
+          ? generateSlug(nextTitle)
+          : undefined;
 
       const oldMainUrl = existingModel.mainImage;
       const uploadedUrl = file
@@ -228,10 +252,41 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
         : null;
 
       try {
-        const updated = await suitcaseRepository.updateModel(id, {
-          ...data,
-          ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
-        });
+        let updated;
+
+        if (!baseSlug) {
+          updated = await suitcaseRepository.updateModel(id, {
+            ...data,
+            ...(nextTitle ? { title: nextTitle } : {}),
+            ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
+          });
+        } else {
+          const maxAttempts = 5;
+          let saved = false;
+
+          for (let attempt = 0; attempt < maxAttempts; attempt++) {
+            const slug = withSlugSuffix(baseSlug, attempt);
+            try {
+              updated = await suitcaseRepository.updateModel(id, {
+                ...data,
+                ...(nextTitle ? { title: nextTitle } : {}),
+                slug,
+                ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
+              });
+              saved = true;
+              break;
+            } catch (error) {
+              if (isSlugUniqueConflict(error) && attempt < maxAttempts - 1) {
+                continue;
+              }
+              throw error;
+            }
+          }
+
+          if (!saved) {
+            throw new ConflictException('Failed to generate a unique slug for suitcase model');
+          }
+        }
 
         if (uploadedUrl && oldMainUrl && oldMainUrl !== uploadedUrl) {
           await cloudinaryService
@@ -503,7 +558,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       ];
 
       const deletedSuitcase = await db.$transaction(async (tx) => {
-        const deleted = await suitcaseRepository.delete( id, tx );
+        const deleted = await suitcaseRepository.delete(id, tx);
         await cleanupJobRepo.enqueueMany(jobs, tx);
         return deleted;
       });

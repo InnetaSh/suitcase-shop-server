@@ -6,6 +6,7 @@ import {
   createOrderSchema,
   updateOrderSchema,
 } from '../validators/orderValidator.js';
+import { uuidParamSchema } from '../validators/commonValidator.js';
 
 export function createOrderRouter(controller = defaultOrderController) {
   const router = Router();
@@ -14,9 +15,18 @@ export function createOrderRouter(controller = defaultOrderController) {
 
   router.post('/', validate(createOrderSchema), controller.createOrder);
   router.get('/my', controller.getUserOrders);
-  router.get('/:id', controller.findById);
-  router.patch('/:id', validate(updateOrderSchema), controller.updateOrder);
-  router.patch('/:id/cancel', controller.cancelOrder);
+  router.get('/:id', validate(uuidParamSchema, 'params'), controller.findById);
+  router.patch(
+    '/:id',
+    validate(uuidParamSchema, 'params'),
+    validate(updateOrderSchema),
+    controller.updateOrder
+  );
+  router.patch(
+    '/:id/cancel',
+    validate(uuidParamSchema, 'params'),
+    controller.cancelOrder
+  );
 
   return router;
 }

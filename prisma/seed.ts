@@ -7,18 +7,20 @@ const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
 
-async function main() {
-  console.log('Seeding database with Stock table structure...');
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
 
-  await prisma.orderItem.deleteMany();
-  await prisma.order.deleteMany();
-  await prisma.stock.deleteMany();
-  await prisma.suitcaseVariant.deleteMany();
-  await prisma.suitcaseModel.deleteMany();
+async function main() {
+  console.log('Seeding database idempotently by slug and sku...');
 
   const modelsData = [
     {
-      id: '001',
+      slug: 'global-explorer-max-comfort-suitcase-pro',
       title: 'Global Explorer Max Comfort Suitcase Pro',
       brand: 'Global Explorer',
       description: 'Durable medium suitcase built for comfort, smooth rolling, and reliable protection.',
@@ -62,7 +64,7 @@ async function main() {
       ],
     },
     {
-      id: '002',
+      slug: 'luxury-lightweight-travel-suitcase',
       title: 'Luxury Lightweight Travel Suitcase',
       brand: 'Luxury Travel',
       description: 'Lightweight large travel suitcase with effortless maneuverability for longer trips.',
@@ -89,7 +91,7 @@ async function main() {
       ],
     },
     {
-      id: '003',
+      slug: 'urban-compact-travel-suitcase',
       title: 'Urban Compact Travel Suitcase',
       brand: 'Urban Travel',
       description: 'Spacious XL suitcase engineered for city-to-city transit and roomy packing.',
@@ -133,7 +135,7 @@ async function main() {
       ],
     },
     {
-      id: '004',
+      slug: 'traveller-comfort-weekender-suitcase',
       title: "Traveller's Comfort Weekender Suitcase",
       brand: 'Traveller',
       description: 'Compact small weekender suitcase designed for short getaways and quick trips.',
@@ -187,7 +189,7 @@ async function main() {
       ],
     },
     {
-      id: '006',
+      slug: 'deluxe-weekender-travel-suitcase',
       title: 'Deluxe Weekender Travel Suitcase',
       brand: 'Deluxe Travel',
       description: 'Large weekender suitcase combining refined styling with generous storage.',
@@ -214,7 +216,7 @@ async function main() {
       ],
     },
     {
-      id: '007',
+      slug: 'compact-lightweight-traveller-suitcase',
       title: "Compact Lightweight Traveller's Suitcase",
       brand: 'Traveller',
       description: 'Nimble small suitcase made for light packing and easy overhead or trunk storage.',
@@ -241,7 +243,7 @@ async function main() {
       ],
     },
     {
-      id: '008',
+      slug: 'explorer-max-expandable-suitcase',
       title: 'Explorer Max Expandable Suitcase',
       brand: 'Explorer Max',
       description: 'Extra-large expandable suitcase for maximum packing flexibility on long journeys.',
@@ -285,7 +287,7 @@ async function main() {
       ],
     },
     {
-      id: '009',
+      slug: 'luxury-durable-compact-suitcase',
       title: 'Luxury Durable Compact Suitcase',
       brand: 'Luxury Travel',
       description: 'Medium-sized compact suitcase balancing tough materials with clean proportions.',
@@ -312,7 +314,7 @@ async function main() {
       ],
     },
     {
-      id: '010',
+      slug: 'global-compact-suitcase',
       title: 'Global Compact Suitcase',
       brand: 'Global Explorer',
       description: 'Versatile medium suitcase tailored for frequent international and domestic trips.',
@@ -339,7 +341,7 @@ async function main() {
       ],
     },
     {
-      id: '011',
+      slug: 'traveller-elite-rolling-suitcase',
       title: "Traveller's Elite Rolling Suitcase",
       brand: 'Traveller',
       description: 'Smooth-rolling large suitcase built for steady handling across terminals.',
@@ -366,7 +368,7 @@ async function main() {
       ],
     },
     {
-      id: '012',
+      slug: 'urban-max-durable-suitcase-pro',
       title: 'Urban Max Durable Suitcase Pro',
       brand: 'Urban Travel',
       description: 'High-capacity XL suitcase in pink finish with sturdy shell and organized interior.',
@@ -393,7 +395,7 @@ async function main() {
       ],
     },
     {
-      id: '013',
+      slug: 'explorer-kids-lightweight-luggage',
       title: "Explorer Kids' Lightweight Luggage",
       brand: 'Explorer Kids',
       description: 'Lightweight small kids luggage that is easy for young travelers to pull.',
@@ -420,7 +422,7 @@ async function main() {
       ],
     },
     {
-      id: '014',
+      slug: 'luxury-compact-kids-luggage',
       title: "Luxury Compact Kids' Luggage",
       brand: 'Luxury Kids',
       description: 'Compact medium kids luggage with playful color and child-friendly wheels.',
@@ -447,7 +449,7 @@ async function main() {
       ],
     },
     {
-      id: '015',
+      slug: 'urban-traveler-kids-rolling-luggage',
       title: "Urban Traveler Kids' Rolling Luggage",
       brand: 'Urban Kids',
       description: 'Rolling small luggage for kids designed for family trips and weekend visits.',
@@ -474,7 +476,7 @@ async function main() {
       ],
     },
     {
-      id: '016',
+      slug: 'comfortable-travel-friendly-kids-luggage',
       title: "Comfortable Travel-Friendly Kids' Luggage",
       brand: 'Comfort Kids',
       description: 'Practical medium kids luggage with smooth handle and durable outer shell.',
@@ -501,7 +503,7 @@ async function main() {
       ],
     },
     {
-      id: '017',
+      slug: 'premium-explorer-luggage-set',
       title: 'Premium Explorer Luggage Set',
       brand: 'Explorer Pro',
       description: 'Matched multi-size luggage set (S, M, XL) for solo trips or family travel.',
@@ -562,7 +564,7 @@ async function main() {
       ],
     },
     {
-      id: '018',
+      slug: 'deluxe-family-travel-set',
       title: 'Deluxe Family Travel Set',
       brand: 'Deluxe Travel',
       description: 'Complete family luggage set (S, M, XL) with coordinated grey finish.',
@@ -623,7 +625,7 @@ async function main() {
       ],
     },
     {
-      id: '019',
+      slug: 'lightweight-compact-carry-on',
       title: 'Lightweight Compact Carry-On',
       brand: 'CarryOn Lite',
       description: 'Compact carry-on bag built for quick flights and overhead compartments.',
@@ -650,7 +652,7 @@ async function main() {
       ],
     },
     {
-      id: '020',
+      slug: 'explorer-rolling-carry-on-pro',
       title: 'Explorer Rolling Carry-On Pro',
       brand: 'Explorer Pro',
       description: 'Rolling carry-on case with smooth wheels and organized front access.',
@@ -679,37 +681,70 @@ async function main() {
   ];
 
   for (const item of modelsData) {
-    await prisma.suitcaseModel.create({
-      data: {
+    const slug = item.slug || slugify(item.title);
+
+    const model = await prisma.suitcaseModel.upsert({
+      where: { slug },
+      update: {
         title: item.title,
         brand: item.brand,
         description: item.description,
         category: item.category,
         mainImage: item.mainImage,
-        variants: {
-          create: item.variants.map((variant) => ({
-            sku: variant.sku,
-            color: variant.color,
-            size: variant.size,
-            price: variant.price ?? 0,
-            salesStatus: variant.salesStatus ?? true,
-            popularity: variant.popularity ?? 0,
-            blocks: (variant.blocks ?? []) as string[],
-            mainImage: variant.mainImage,
-            gallery: variant.gallery ?? [],
-            stock: {
-              create: {
-                inStock: variant.inStock ?? 0,
-                reserved: variant.reserved ?? 0,
-              },
-            },
-          })),
-        },
+      },
+      create: {
+        slug,
+        title: item.title,
+        brand: item.brand,
+        description: item.description,
+        category: item.category,
+        mainImage: item.mainImage,
       },
     });
+
+    for (const variant of item.variants) {
+      const upsertedVariant = await prisma.suitcaseVariant.upsert({
+        where: { sku: variant.sku },
+        update: {
+          modelId: model.id,
+          color: variant.color,
+          size: variant.size,
+          price: variant.price ?? 0,
+          salesStatus: variant.salesStatus ?? false,
+          popularity: variant.popularity ?? 0,
+          blocks: (variant.blocks ?? []) as string[],
+          mainImage: variant.mainImage,
+          gallery: variant.gallery ?? [],
+        },
+        create: {
+          modelId: model.id,
+          sku: variant.sku,
+          color: variant.color,
+          size: variant.size,
+          price: variant.price ?? 0,
+          salesStatus: variant.salesStatus ?? false,
+          popularity: variant.popularity ?? 0,
+          blocks: (variant.blocks ?? []) as string[],
+          mainImage: variant.mainImage,
+          gallery: variant.gallery ?? [],
+        },
+      });
+
+      await prisma.stock.upsert({
+        where: { variantId: upsertedVariant.id },
+        update: {
+          inStock: variant.inStock ?? 0,
+        },
+        create: {
+          variantId: upsertedVariant.id,
+          inStock: variant.inStock ?? 0,
+          reserved: variant.reserved ?? 0,
+        },
+      });
+    }
   }
 
-  console.log('Seed data with Stock inserted successfully!');
+  console.log('Seed completed idempotently!');
 }
 
 main()

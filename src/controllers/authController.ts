@@ -1,19 +1,22 @@
 import type { Request, Response, CookieOptions, NextFunction } from 'express';
+import { env } from '../config/env.js';
 import { authService as defaultAuthService } from '../services/authService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
 
 const REFRESH_COOKIE_NAME = 'refreshToken';
 const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const LONG_REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-function getRefreshCookieOptions(): CookieOptions {
-  const isProd = process.env.NODE_ENV === 'production';
+function getRefreshCookieOptions(options?: { rememberMe?: boolean }): CookieOptions {
+  const isProd = env.NODE_ENV === 'production';
+  const rememberMe = options?.rememberMe ?? true;
 
   return {
     httpOnly: true,
     secure: isProd,
     sameSite: isProd ? 'none' : 'lax',
     path: '/api/auth',
-    maxAge: REFRESH_COOKIE_MAX_AGE_MS,
+    ...(rememberMe ? { maxAge: LONG_REFRESH_COOKIE_MAX_AGE_MS } : {}),
   };
 }
 
@@ -44,12 +47,13 @@ export function createAuthController(service = defaultAuthService) {
     },
 
     async login(req: Request, res: Response) {
+      const rememberMe = Boolean(req.body?.rememberMe);
       const result = await service.login(req.body, getSessionMeta(req));
 
       res.cookie(
         REFRESH_COOKIE_NAME,
         result.refreshToken,
-        getRefreshCookieOptions()
+        getRefreshCookieOptions({ rememberMe })
       );
 
       return sendSuccess(res, 200, {

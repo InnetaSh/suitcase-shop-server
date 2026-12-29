@@ -8,26 +8,38 @@ import {
   createReplySchema,
   updateReviewSchema,
 } from '../validators/reviewValidator.js';
+import {
+  suitcaseIdParamSchema,
+  reviewIdParamSchema,
+} from '../validators/commonValidator.js';
+
 
 export function createReviewRouter(controller = defaultReviewController) {
   const router = Router();
 
-  router.get('/suitcase/:suitcaseId', controller.getBySuitcase);
+  router.get('/suitcase/:suitcaseId', validate(suitcaseIdParamSchema, 'params'), controller.getBySuitcase);
 
   router.post('/', authMiddleware, validate(createReviewSchema), controller.create);
   router.post(
     '/:reviewId/replies',
     authMiddleware,
+    validate(reviewIdParamSchema, 'params'),
     validate(createReplySchema),
     controller.reply
   );
   router.patch(
     '/:reviewId',
     authMiddleware,
+    validate(reviewIdParamSchema, 'params'),
     validate(updateReviewSchema),
     controller.update
   );
-  router.delete('/:reviewId', authMiddleware, controller.delete);
+  router.delete(
+    '/:reviewId',
+    authMiddleware,
+    validate(reviewIdParamSchema, 'params'),
+    controller.delete
+  );
 
   return router;
 }

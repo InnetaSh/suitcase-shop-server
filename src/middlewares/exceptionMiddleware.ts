@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { Prisma } from '@prisma/client';
 import mongoose from 'mongoose';
 import multer from 'multer';
+import { env } from '../config/env.js';
 import { BaseException } from '../errors/BaseException.js';
 import { sendError } from '../utils/apiResponse.js';
 
@@ -95,7 +96,7 @@ export const exceptionMiddleware = (
   if (err instanceof mongoose.Error.ValidationError) {
     return sendError(res, 400, {
       message:
-        process.env.NODE_ENV === 'production'
+        env.NODE_ENV === 'production'
           ? 'Validation error'
           : err.message,
     });
@@ -110,7 +111,7 @@ export const exceptionMiddleware = (
   const errObj = isHttpErrorLike(err) ? err : undefined;
   const statusCode =
     typeof errObj?.statusCode === 'number' ? errObj.statusCode : 500;
-  const isProduction = process.env.NODE_ENV === 'production';
+  const isProduction = env.NODE_ENV === 'production';
   const rawMessage =
     typeof errObj?.message === 'string' && errObj.message.length > 0
       ? errObj.message
@@ -118,7 +119,7 @@ export const exceptionMiddleware = (
   const message =
     statusCode >= 500 && isProduction ? 'Internal server error' : rawMessage;
   const stack =
-    process.env.NODE_ENV === 'development' && typeof errObj?.stack === 'string'
+    env.NODE_ENV === 'development' && typeof errObj?.stack === 'string'
       ? errObj.stack
       : undefined;
 

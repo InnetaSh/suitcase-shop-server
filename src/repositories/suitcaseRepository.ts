@@ -215,6 +215,17 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       });
     },
 
+    async findBySlug(slug: string) {
+      return await db.suitcaseModel.findUnique({
+        where: { slug },
+        include: {
+          variants: {
+            include: { stock: true },
+          },
+        },
+      });
+    },
+
     async findRandomVariantRecommendations(excludeModelId?: string, limit = 4) {
       const models = await db.suitcaseModel.findMany({
         where: excludeModelId ? { id: { not: excludeModelId } } : undefined,
@@ -273,12 +284,16 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       return Boolean(modelMatch || variantMatch);
     },
 
-    async create(data: CreateSuitcaseModelDTO, tx?: DbClient) {
+    async create(
+      data: CreateSuitcaseModelDTO & { slug?: string | null },
+      tx?: DbClient
+    ) {
       const client = tx ?? db;
 
       return await client.suitcaseModel.create({
         data: {
           title: data.title,
+          slug: data.slug ?? null,
           brand: data.brand,
           description: data.description,
           category: data.category,
@@ -315,13 +330,18 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       });
     },
 
-    async updateModel(id: string, data: UpdateSuitcaseModelDTO, tx?: DbClient) {
+    async updateModel(
+      id: string,
+      data: UpdateSuitcaseModelDTO & { slug?: string | null },
+      tx?: DbClient
+    ) {
       const client = tx ?? db;
 
       return await client.suitcaseModel.update({
         where: { id },
         data: {
           ...(data.title !== undefined && { title: data.title }),
+          ...(data.slug !== undefined && { slug: data.slug }),
           ...(data.brand !== undefined && { brand: data.brand }),
           ...(data.description !== undefined && { description: data.description }),
           ...(data.category !== undefined && { category: data.category }),

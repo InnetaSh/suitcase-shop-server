@@ -138,6 +138,7 @@ export function createReviewRepository(ReviewModel: typeof DefaultReviewModel = 
         {
           $match: {
             suitcaseId,
+            parentId: null,
             rating: { $type: 'number' },
           },
         },

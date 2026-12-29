@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { env } from '../config/env.js';
 
 const MAX_RETRIES = 5;
 const BASE_DELAY_MS = 1000;
@@ -29,7 +30,7 @@ function registerConnectionListeners() {
   });
 }
 
-export async function connectMongo(uri = process.env.MONGODB_URI): Promise<void> {
+export async function connectMongo(uri = env.MONGODB_URI): Promise<void> {
   if (!uri) {
     throw new Error('MONGODB_URI is not defined');
   }
