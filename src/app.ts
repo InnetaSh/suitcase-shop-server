@@ -79,24 +79,38 @@ export function createApp(deps: AppDeps = {}): Express {
   app.use('/api/reviews', createReviewRouter(appContainer.controllers.review));
   app.use('/api/orders', createOrderRouter(appContainer.controllers.order));
 
-  app.get('/api/health', async (_req: Request, res: Response, next: NextFunction) => {
+  app.get('/api/health', async (_req: Request, res: Response) => {
+    const mongoReady = getMongoReadyState() === 1;
+
+    let postgresOk = false;
     try {
       await db.$queryRaw`SELECT 1`;
-
-      const mongoReady = getMongoReadyState() === 1;
-      if (!mongoReady) {
-        return sendError(res, 503, {
-          message: 'MongoDB is not connected',
-        });
-      }
-
-      return sendSuccess(res, 200, {
-        message: 'Server is running and connected to PostgreSQL and MongoDB!',
-      });
+      postgresOk = true;
     } catch (error) {
-      console.error('Database connection error:', error);
-      next(error);
+      console.error('PostgreSQL healthcheck failed:', error);
     }
+
+    const healthy = postgresOk && mongoReady;
+
+    if (!healthy) {
+      return sendError(res, 503, {
+        message: 'Service unavailable: database connection failed',
+        errors: [
+          { field: 'postgres', message: postgresOk ? 'up' : 'down' },
+          { field: 'mongodb', message: mongoReady ? 'up' : 'down' },
+        ],
+      });
+    }
+
+    return sendSuccess(res, 200, {
+      message: 'Server is running and connected to PostgreSQL and MongoDB!',
+      data: {
+        services: {
+          postgres: 'up',
+          mongodb: 'up',
+        },
+      },
+    });
   });
 
   app.use((_req: Request, res: Response) => {

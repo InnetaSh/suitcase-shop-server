@@ -251,14 +251,33 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
         ? await cloudinaryService.uploadImage(file, 'models')
         : null;
 
+      const nextMainUrl = uploadedUrl ?? data.mainImage;
+      const cleanupJobs: EnqueueCleanupJobInput[] =
+        oldMainUrl && nextMainUrl !== undefined && nextMainUrl !== oldMainUrl
+          ? [
+              {
+                type: CleanupJobType.DELETE_CLOUDINARY_IMAGE,
+                payload: { url: oldMainUrl } satisfies Prisma.InputJsonValue,
+              },
+            ]
+          : [];
+
       try {
         let updated;
 
         if (!baseSlug) {
-          updated = await suitcaseRepository.updateModel(id, {
-            ...data,
-            ...(nextTitle ? { title: nextTitle } : {}),
-            ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
+          updated = await db.$transaction(async (tx) => {
+            const savedModel = await suitcaseRepository.updateModel(
+              id,
+              {
+                ...data,
+                ...(nextTitle ? { title: nextTitle } : {}),
+                ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
+              },
+              tx
+            );
+            await cleanupJobRepo.enqueueMany(cleanupJobs, tx);
+            return savedModel;
           });
         } else {
           const maxAttempts = 5;
@@ -267,11 +286,19 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
           for (let attempt = 0; attempt < maxAttempts; attempt++) {
             const slug = withSlugSuffix(baseSlug, attempt);
             try {
-              updated = await suitcaseRepository.updateModel(id, {
-                ...data,
-                ...(nextTitle ? { title: nextTitle } : {}),
-                slug,
-                ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
+              updated = await db.$transaction(async (tx) => {
+                const savedModel = await suitcaseRepository.updateModel(
+                  id,
+                  {
+                    ...data,
+                    ...(nextTitle ? { title: nextTitle } : {}),
+                    slug,
+                    ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
+                  },
+                  tx
+                );
+                await cleanupJobRepo.enqueueMany(cleanupJobs, tx);
+                return savedModel;
               });
               saved = true;
               break;
@@ -286,12 +313,6 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
           if (!saved) {
             throw new ConflictException('Failed to generate a unique slug for suitcase model');
           }
-        }
-
-        if (uploadedUrl && oldMainUrl && oldMainUrl !== uploadedUrl) {
-          await cloudinaryService
-            .deleteImage(oldMainUrl)
-            .catch((err) => logCleanupError('updateSuitcaseModel oldMainUrl', err));
         }
 
         return updated;
@@ -420,17 +441,30 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
         ? await cloudinaryService.uploadImage(file, 'variants')
         : null;
 
-      try {
-        const updated = await suitcaseRepository.updateVariant(variantId, {
-          ...data,
-          ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
-        });
+      const nextMainUrl = uploadedUrl ?? data.mainImage;
+      const cleanupJobs: EnqueueCleanupJobInput[] =
+        oldMainUrl && nextMainUrl !== undefined && nextMainUrl !== oldMainUrl
+          ? [
+              {
+                type: CleanupJobType.DELETE_CLOUDINARY_IMAGE,
+                payload: { url: oldMainUrl } satisfies Prisma.InputJsonValue,
+              },
+            ]
+          : [];
 
-        if (uploadedUrl && oldMainUrl && oldMainUrl !== uploadedUrl) {
-          await cloudinaryService
-            .deleteImage(oldMainUrl)
-            .catch((err) => logCleanupError('updateVariantOfModel oldMainUrl', err));
-        }
+      try {
+        const updated = await db.$transaction(async (tx) => {
+          const saved = await suitcaseRepository.updateVariant(
+            variantId,
+            {
+              ...data,
+              ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
+            },
+            tx
+          );
+          await cleanupJobRepo.enqueueMany(cleanupJobs, tx);
+          return saved;
+        });
 
         return updated;
       } catch (error) {

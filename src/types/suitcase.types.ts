@@ -31,7 +31,6 @@ export interface UpdateSuitcaseModelDTO {
 }
 
 export interface UpdateSuitcaseVariantDTO {
-  sku?: string;
   price?: number;
   color?: string;
   size?: string;

@@ -90,7 +90,6 @@ export function createCleanupJobRepository(db: PrismaClient = defaultPrisma) {
         return;
       }
 
-      // Экспоненциальный backoff: 10s, 30s, 90s, 270s...
       const delaySec = Math.min(3600, 10 * 3 ** currentAttempts);
       const nextRunAt = new Date(Date.now() + delaySec * 1000);
 
