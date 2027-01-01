@@ -32,8 +32,7 @@ function roundMoney(value: number): number {
 
 export function calculateOrderTotals(rawSubtotal: number) {
   const subtotal = roundMoney(Math.max(0, rawSubtotal));
-  const discount =
-    subtotal > DISCOUNT_THRESHOLD ? roundMoney(subtotal * DISCOUNT_RATE) : 0;
+  const discount = subtotal > DISCOUNT_THRESHOLD ? roundMoney(subtotal * DISCOUNT_RATE) : 0;
   const shippingCost = subtotal > 0 ? SHIPPING_COST : 0;
   const totalPrice = roundMoney(subtotal - discount + shippingCost);
 
@@ -46,18 +45,13 @@ export function calculateOrderTotals(rawSubtotal: number) {
 }
 
 export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
-  const {
-    orderRepository,
-    suitcaseRepository,
-    authRepository,
-    stockService,
-  } = deps;
+  const { orderRepository, suitcaseRepository, authRepository, stockService } = deps;
 
   async function getPendingOrderForActor(
     orderId: string,
     requesterId: string,
     requesterRole?: string,
-    allowAdmin = false
+    allowAdmin = false,
   ) {
     const order = await orderRepository.findById(orderId);
 
@@ -111,7 +105,7 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
         }
         groupedQuantities.set(
           item.variantId,
-          (groupedQuantities.get(item.variantId) || 0) + item.quantity
+          (groupedQuantities.get(item.variantId) || 0) + item.quantity,
         );
       }
 
@@ -204,7 +198,7 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
         order.items.map((item) => ({
           variantId: item.variantId,
           quantity: item.quantity,
-        }))
+        })),
       );
     },
 
@@ -216,7 +210,7 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
         order.items.map((item) => ({
           variantId: item.variantId,
           quantity: item.quantity,
-        }))
+        })),
       );
     },
   };

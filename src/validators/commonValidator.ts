@@ -48,13 +48,11 @@ export const suitcaseQuerySchema = z
   })
   .refine(
     (data) =>
-      data.minPrice === undefined ||
-      data.maxPrice === undefined ||
-      data.minPrice <= data.maxPrice,
+      data.minPrice === undefined || data.maxPrice === undefined || data.minPrice <= data.maxPrice,
     {
       message: 'minPrice must be less than or equal to maxPrice',
       path: ['minPrice'],
-    }
+    },
   )
   .transform((data) => ({
     ...data,

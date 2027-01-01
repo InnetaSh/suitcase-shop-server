@@ -1,4 +1,4 @@
-import { BadRequestException } from "../errors/BadRequestException";
+import { BadRequestException } from '../errors/BadRequestException';
 
 export function normalizeBlocks(blocks: unknown): string[] | undefined {
   if (blocks === undefined) {

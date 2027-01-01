@@ -39,8 +39,7 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       const rawLimit = Number(query.limit);
 
       const page = Number.isInteger(rawPage) && rawPage > 0 ? rawPage : 1;
-      const limit =
-        Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 12;
+      const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(rawLimit, 100) : 12;
       const skip = (page - 1) * limit;
 
       const salesStatus = query.salesStatus ?? query.onSale;
@@ -237,7 +236,7 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       });
 
       const modelsWithVariants = models.filter(
-        (model) => Array.isArray(model.variants) && model.variants.length > 0
+        (model) => Array.isArray(model.variants) && model.variants.length > 0,
       );
 
       for (let i = modelsWithVariants.length - 1; i > 0; i--) {
@@ -284,10 +283,7 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       return Boolean(modelMatch || variantMatch);
     },
 
-    async create(
-      data: CreateSuitcaseModelDTO & { slug?: string | null },
-      tx?: DbClient
-    ) {
+    async create(data: CreateSuitcaseModelDTO & { slug?: string | null }, tx?: DbClient) {
       const client = tx ?? db;
 
       return await client.suitcaseModel.create({
@@ -333,7 +329,7 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
     async updateModel(
       id: string,
       data: UpdateSuitcaseModelDTO & { slug?: string | null },
-      tx?: DbClient
+      tx?: DbClient,
     ) {
       const client = tx ?? db;
 
@@ -385,11 +381,7 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       });
     },
 
-    async updateVariant(
-      variantId: string,
-      data: UpdateSuitcaseVariantDTO,
-      tx?: DbClient
-    ) {
+    async updateVariant(variantId: string, data: UpdateSuitcaseVariantDTO, tx?: DbClient) {
       const client = tx ?? db;
       const { inStock, reserved, blocks, ...variantData } = data;
       const normalizedBlocks = normalizeBlocks(blocks);
@@ -401,19 +393,19 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
           ...(normalizedBlocks !== undefined && { blocks: normalizedBlocks }),
           ...(inStock !== undefined || reserved !== undefined
             ? {
-              stock: {
-                upsert: {
-                  create: {
-                    inStock: inStock ?? 0,
-                    reserved: reserved ?? 0,
-                  },
-                  update: {
-                    ...(inStock !== undefined && { inStock }),
-                    ...(reserved !== undefined && { reserved }),
+                stock: {
+                  upsert: {
+                    create: {
+                      inStock: inStock ?? 0,
+                      reserved: reserved ?? 0,
+                    },
+                    update: {
+                      ...(inStock !== undefined && { inStock }),
+                      ...(reserved !== undefined && { reserved }),
+                    },
                   },
                 },
-              },
-            }
+              }
             : {}),
         },
         include: {
@@ -432,7 +424,7 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
           throw new ConflictException(
-            'Cannot delete variant because it is referenced in existing orders. Set its stock to 0 or archive/hide it instead.'
+            'Cannot delete variant because it is referenced in existing orders. Set its stock to 0 or archive/hide it instead.',
           );
         }
         throw error;
@@ -448,7 +440,7 @@ export function createSuitcaseRepository(db: PrismaClient = defaultPrisma) {
       } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
           throw new ConflictException(
-            'Cannot delete suitcase because one of its variants is referenced in existing orders.'
+            'Cannot delete suitcase because one of its variants is referenced in existing orders.',
           );
         }
         throw error;

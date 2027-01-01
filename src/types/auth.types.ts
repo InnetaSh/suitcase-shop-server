@@ -17,7 +17,6 @@ export interface UpdateUserDTO {
   phone?: string | null;
 }
 
-
 export interface JwtPayload {
   userId: string;
   email: string;

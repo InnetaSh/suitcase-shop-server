@@ -39,6 +39,6 @@ main()
     console.error('Seed failed:', err);
     process.exitCode = 1;
   })
- .finally(async () => {
+  .finally(async () => {
     await disconnectPrisma();
   });

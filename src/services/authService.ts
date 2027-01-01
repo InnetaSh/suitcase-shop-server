@@ -2,11 +2,7 @@ import bcrypt from 'bcrypt';
 import type { PrismaClient } from '@prisma/client';
 import { prisma as defaultPrisma } from '../lib/prisma.js';
 import { authRepository as defaultauthRepository } from '../repositories/authRepository.js';
-import {
-  RegisterUserDTO,
-  LoginUserDTO,
-  UpdateUserDTO,
-} from '../types/auth.types.js';
+import { RegisterUserDTO, LoginUserDTO, UpdateUserDTO } from '../types/auth.types.js';
 import { jwtUtils as defaultJwtUtils } from '../lib/jwt.js';
 import { generateOpaqueToken, hashToken } from '../utils/tokenHash.js';
 
@@ -52,7 +48,7 @@ export function createAuthService(deps: AuthServiceDeps = defaultDeps) {
       phone?: string | null;
       createdAt?: Date;
     },
-    meta: SessionMeta = {}
+    meta: SessionMeta = {},
   ) {
     const accessToken = jwtUtils.generateAccessToken({
       userId: user.id,

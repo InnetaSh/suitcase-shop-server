@@ -62,5 +62,5 @@ export const updateReviewSchema = z
       data.comment !== undefined ||
       data.pros !== undefined ||
       data.cons !== undefined,
-    { message: 'At least one field must be provided for update' }
+    { message: 'At least one field must be provided for update' },
   );

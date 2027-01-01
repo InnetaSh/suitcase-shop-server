@@ -46,7 +46,7 @@ const reviewSchema = new Schema<IReview>(
   },
   {
     timestamps: true,
-  }
+  },
 );
 
 reviewSchema.index({ suitcaseId: 1, parentId: 1, createdAt: -1 });

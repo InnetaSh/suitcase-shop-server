@@ -22,9 +22,12 @@ function assertAccessPayload(decoded: string | JwtPayload): TokenPayload {
 
   const { userId, email, role } = decoded;
   if (
-    typeof userId !== 'string' || userId.length === 0 ||
-    typeof email !== 'string' || email.length === 0 ||
-    typeof role !== 'string' || role.length === 0
+    typeof userId !== 'string' ||
+    userId.length === 0 ||
+    typeof email !== 'string' ||
+    email.length === 0 ||
+    typeof role !== 'string' ||
+    role.length === 0
   ) {
     throw new Error('Malformed access token payload');
   }

@@ -43,9 +43,7 @@ export interface UpdateSuitcaseVariantDTO {
   reserved?: number;
 }
 
-export type GalleryPlanItem =
-  | { type: 'url'; value: string }
-  | { type: 'file'; index: number };
+export type GalleryPlanItem = { type: 'url'; value: string } | { type: 'file'; index: number };
 
 export interface AddSuitcaseVariantDTO extends CreateSuitcaseVariantInput {}
 

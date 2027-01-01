@@ -57,7 +57,7 @@ export async function connectMongo(uri = env.MONGODB_URI): Promise<void> {
           maxRetries: MAX_RETRIES,
           retryDelayMs: attempt < MAX_RETRIES ? delay : undefined,
         },
-        `[MongoDB] connect attempt ${attempt}/${MAX_RETRIES} failed`
+        `[MongoDB] connect attempt ${attempt}/${MAX_RETRIES} failed`,
       );
 
       if (attempt === MAX_RETRIES) {

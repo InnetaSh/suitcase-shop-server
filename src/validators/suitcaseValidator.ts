@@ -1,6 +1,5 @@
 import { z } from 'zod';
 
-
 function parseJsonIfString(val: unknown) {
   if (typeof val !== 'string') return val;
   const trimmed = val.trim();
@@ -61,7 +60,7 @@ export const stocksFieldSchema = z.preprocess((val) => {
 export const updateVariantGallerySchema = z.object({
   galleryPlan: z.preprocess(
     parseJsonIfString,
-    z.array(galleryPlanItemSchema).min(1, 'galleryPlan must be a non-empty array')
+    z.array(galleryPlanItemSchema).min(1, 'galleryPlan must be a non-empty array'),
   ),
 });
 
@@ -88,7 +87,7 @@ export const createSuitcaseSchema = z.object({
   mainImage: z.string().nullable().optional(),
   variants: z.preprocess(
     parseJsonIfString,
-    z.array(suitcaseVariantSchema).min(1, 'At least one variant is required')
+    z.array(suitcaseVariantSchema).min(1, 'At least one variant is required'),
   ),
 });
 

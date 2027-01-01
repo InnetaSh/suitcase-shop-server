@@ -120,7 +120,9 @@ export function createOrderRepository(db: PrismaClient = defaultPrisma) {
           `;
 
           if (updatedCount === 0) {
-            throw new BadRequestException(`Cannot release reserved stock for variant ${item.variantId}`);
+            throw new BadRequestException(
+              `Cannot release reserved stock for variant ${item.variantId}`,
+            );
           }
         }
 
@@ -167,7 +169,9 @@ export function createOrderRepository(db: PrismaClient = defaultPrisma) {
           `;
 
           if (updatedCount === 0) {
-            throw new BadRequestException(`Insufficient reserved stock for variant ${item.variantId}`);
+            throw new BadRequestException(
+              `Insufficient reserved stock for variant ${item.variantId}`,
+            );
           }
         }
 

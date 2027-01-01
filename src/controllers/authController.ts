@@ -33,11 +33,7 @@ export function createAuthController(service = defaultAuthService) {
     async register(req: Request, res: Response) {
       const result = await service.register(req.body, getSessionMeta(req));
 
-      res.cookie(
-        REFRESH_COOKIE_NAME,
-        result.refreshToken,
-        getRefreshCookieOptions()
-      );
+      res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions());
 
       return sendSuccess(res, 201, {
         data: {
@@ -51,11 +47,7 @@ export function createAuthController(service = defaultAuthService) {
       const rememberMe = Boolean(req.body?.rememberMe);
       const result = await service.login(req.body, getSessionMeta(req));
 
-      res.cookie(
-        REFRESH_COOKIE_NAME,
-        result.refreshToken,
-        getRefreshCookieOptions({ rememberMe })
-      );
+      res.cookie(REFRESH_COOKIE_NAME, result.refreshToken, getRefreshCookieOptions({ rememberMe }));
 
       return sendSuccess(res, 200, {
         data: {
@@ -72,16 +64,9 @@ export function createAuthController(service = defaultAuthService) {
         throw new UnauthorizedException('Refresh token is missing');
       }
 
-      const tokens = await service.refreshTokens(
-        incomingRefreshToken,
-        getSessionMeta(req)
-      );
+      const tokens = await service.refreshTokens(incomingRefreshToken, getSessionMeta(req));
 
-      res.cookie(
-        REFRESH_COOKIE_NAME,
-        tokens.refreshToken,
-        getRefreshCookieOptions()
-      );
+      res.cookie(REFRESH_COOKIE_NAME, tokens.refreshToken, getRefreshCookieOptions());
 
       return sendSuccess(res, 200, {
         data: {
@@ -96,7 +81,7 @@ export function createAuthController(service = defaultAuthService) {
       const result = incomingRefreshToken
         ? await service.logout(incomingRefreshToken)
         : { loggedOut: true };
-        
+
       const { maxAge: _maxAge, ...clearOptions } = getRefreshCookieOptions();
       res.clearCookie(REFRESH_COOKIE_NAME, clearOptions);
 

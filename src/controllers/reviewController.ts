@@ -16,36 +16,36 @@ function getAuthUser(req: Request) {
 export function createReviewController(service = defaultReviewService) {
   return {
     async getBySuitcase(req: Request, res: Response, next: NextFunction) {
-        const suitcaseId = getParam(req, res, 'suitcaseId');
-        const result = await service.getSuitcaseReviews(suitcaseId);
-        return sendSuccess(res, 200, { data: result });
+      const suitcaseId = getParam(req, res, 'suitcaseId');
+      const result = await service.getSuitcaseReviews(suitcaseId);
+      return sendSuccess(res, 200, { data: result });
     },
 
     async create(req: Request, res: Response, next: NextFunction) {
-        const { userId } = getAuthUser(req);
-        const result = await service.createReview(userId, req.body);
-        return sendSuccess(res, 201, { data: result });
+      const { userId } = getAuthUser(req);
+      const result = await service.createReview(userId, req.body);
+      return sendSuccess(res, 201, { data: result });
     },
 
     async reply(req: Request, res: Response, next: NextFunction) {
-        const { userId } = getAuthUser(req);
-        const reviewId = getParam(req, res, 'reviewId');
-        const result = await service.createReply(reviewId, userId, req.body);
-        return sendSuccess(res, 201, { data: result });
+      const { userId } = getAuthUser(req);
+      const reviewId = getParam(req, res, 'reviewId');
+      const result = await service.createReply(reviewId, userId, req.body);
+      return sendSuccess(res, 201, { data: result });
     },
 
     async update(req: Request, res: Response, next: NextFunction) {
-        const { userId } = getAuthUser(req);
-        const reviewId = getParam(req, res, 'reviewId');
-        const result = await service.updateReview(reviewId, userId, req.body);
-        return sendSuccess(res, 200, { data: result });
+      const { userId } = getAuthUser(req);
+      const reviewId = getParam(req, res, 'reviewId');
+      const result = await service.updateReview(reviewId, userId, req.body);
+      return sendSuccess(res, 200, { data: result });
     },
 
     async delete(req: Request, res: Response, next: NextFunction) {
-        const { userId, role } = getAuthUser(req);
-        const reviewId = getParam(req, res, 'reviewId');
-        const result = await service.deleteReview(reviewId, userId, role);
-        return sendSuccess(res, 200, { data: result });
+      const { userId, role } = getAuthUser(req);
+      const reviewId = getParam(req, res, 'reviewId');
+      const result = await service.deleteReview(reviewId, userId, role);
+      return sendSuccess(res, 200, { data: result });
     },
   };
 }

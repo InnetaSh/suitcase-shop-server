@@ -3,12 +3,7 @@ import multer from 'multer';
 import { fileTypeFromBuffer } from 'file-type';
 import { BadRequestException } from '../errors/BadRequestException.js';
 
-const ALLOWED_MIME_TYPES = new Set([
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/avif',
-]);
+const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
@@ -44,11 +39,7 @@ function collectFiles(req: Request): Express.Multer.File[] {
   return files;
 }
 
-export const validateUploadedImages = async (
-  req: Request,
-  _res: Response,
-  next: NextFunction
-) => {
+export const validateUploadedImages = async (req: Request, _res: Response, next: NextFunction) => {
   try {
     const files = collectFiles(req);
 
@@ -61,8 +52,8 @@ export const validateUploadedImages = async (
       if (!detected || !ALLOWED_MIME_TYPES.has(detected.mime)) {
         return next(
           new BadRequestException(
-            `Invalid file signature for "${file.originalname}". Allowed types: JPEG, PNG, WebP, AVIF`
-          )
+            `Invalid file signature for "${file.originalname}". Allowed types: JPEG, PNG, WebP, AVIF`,
+          ),
         );
       }
     }

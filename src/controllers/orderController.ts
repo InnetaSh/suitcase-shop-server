@@ -27,38 +27,34 @@ export function createOrderController(service = defaultOrderService) {
     },
 
     async findById(req: Request, res: Response, next: NextFunction) {
-        const { userId, role } = getAuthUser(req);
-        const id = getParam(req, res, 'id');
-        const result = await service.getOrderById(id, userId, role);
-        return sendSuccess(res, 200, { data: result });
+      const { userId, role } = getAuthUser(req);
+      const id = getParam(req, res, 'id');
+      const result = await service.getOrderById(id, userId, role);
+      return sendSuccess(res, 200, { data: result });
     },
 
-    async createOrder(
-      req: Request,
-      res: Response,
-      next: NextFunction
-    ) {
-        const { userId } = getAuthUser(req);
-        const result = await service.create(userId, req.body);
-        return sendSuccess(res, 201, { data: result });
+    async createOrder(req: Request, res: Response, next: NextFunction) {
+      const { userId } = getAuthUser(req);
+      const result = await service.create(userId, req.body);
+      return sendSuccess(res, 201, { data: result });
     },
 
     async updateOrder(
       req: Request<Record<string, string>, unknown, UpdateOrderDataDTO>,
       res: Response,
-      next: NextFunction
+      next: NextFunction,
     ) {
-        const { userId } = getAuthUser(req);
-        const id = getParam(req, res, 'id');
-        const result = await service.update(id, userId, req.body);
-        return sendSuccess(res, 200, { data: result });
+      const { userId } = getAuthUser(req);
+      const id = getParam(req, res, 'id');
+      const result = await service.update(id, userId, req.body);
+      return sendSuccess(res, 200, { data: result });
     },
 
     async cancelOrder(req: Request, res: Response, next: NextFunction) {
-        const { userId, role } = getAuthUser(req);
-        const id = getParam(req, res, 'id');
-        const result = await service.cancelOrder(id, userId, role);
-        return sendSuccess(res, 200, { data: result });
+      const { userId, role } = getAuthUser(req);
+      const id = getParam(req, res, 'id');
+      const result = await service.cancelOrder(id, userId, role);
+      return sendSuccess(res, 200, { data: result });
     },
   };
 }

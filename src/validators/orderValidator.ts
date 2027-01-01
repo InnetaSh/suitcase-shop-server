@@ -7,10 +7,7 @@ const phoneSchema = z
   .pipe(
     z
       .string()
-      .regex(
-        /^\+?[1-9]\d{6,14}$/,
-        'Invalid phone number format (expected E.164 or 7-15 digits)'
-      )
+      .regex(/^\+?[1-9]\d{6,14}$/, 'Invalid phone number format (expected E.164 or 7-15 digits)'),
   );
 
 const shippingAddressSchema = z
@@ -35,7 +32,6 @@ export const updateOrderSchema = z
     shippingAddress: shippingAddressSchema.optional(),
     phone: phoneSchema.optional(),
   })
-  .refine(
-    (data) => data.shippingAddress !== undefined || data.phone !== undefined,
-    { message: 'At least one field (shippingAddress or phone) must be provided' }
-  );
+  .refine((data) => data.shippingAddress !== undefined || data.phone !== undefined, {
+    message: 'At least one field (shippingAddress or phone) must be provided',
+  });

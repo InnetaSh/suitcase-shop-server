@@ -16,5 +16,4 @@ export function isUniqueConstraintError(error: unknown, field?: string): boolean
   return String(target ?? '').includes(field);
 }
 
-export const isSlugUniqueConflict = (error: unknown) =>
-  isUniqueConstraintError(error, 'slug');
+export const isSlugUniqueConflict = (error: unknown) => isUniqueConstraintError(error, 'slug');

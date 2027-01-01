@@ -4,52 +4,38 @@ import { UnauthorizedException } from '../errors/UnauthorizedException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
 import { ForbiddenException } from '../errors/ForbiddenException.js';
 
-export const authMiddleware = (
-    req: Request,
-    res: Response,
-    next: NextFunction
-) => {
-    try {
-        const authHeader = req.headers.authorization;
+export const authMiddleware = (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const authHeader = req.headers.authorization;
 
-        if (!authHeader || !authHeader.startsWith('Bearer ')) {
-            throw new UnauthorizedException(ErrorMessages.ACCESS_TOKEN_MISSING);
-        }
-
-        const token = authHeader.split(' ')[1];
-        const payload = jwtUtils.verifyAccessToken(token);
-
-        req.user = payload;
-        next();
-    } catch (error) {
-        if (error instanceof UnauthorizedException) {
-            return next(error);
-        }
-
-        return next(
-            new UnauthorizedException(ErrorMessages.INVALID_OR_EXPIRED_TOKEN)
-        );
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      throw new UnauthorizedException(ErrorMessages.ACCESS_TOKEN_MISSING);
     }
+
+    const token = authHeader.split(' ')[1];
+    const payload = jwtUtils.verifyAccessToken(token);
+
+    req.user = payload;
+    next();
+  } catch (error) {
+    if (error instanceof UnauthorizedException) {
+      return next(error);
+    }
+
+    return next(new UnauthorizedException(ErrorMessages.INVALID_OR_EXPIRED_TOKEN));
+  }
 };
 
 export const requireRole = (role: string) => {
-    return (
-        req: Request,
-        res: Response,
-        next: NextFunction
-    ) => {
-        if (!req.user) {
-            return next(
-                new UnauthorizedException(ErrorMessages.UNAUTHORIZED)
-            );
-        }
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (!req.user) {
+      return next(new UnauthorizedException(ErrorMessages.UNAUTHORIZED));
+    }
 
-        if (req.user.role !== role) {
-            return next(
-                new ForbiddenException(ErrorMessages.FORBIDDEN)
-            );
-        }
+    if (req.user.role !== role) {
+      return next(new ForbiddenException(ErrorMessages.FORBIDDEN));
+    }
 
-        next();
-    };
+    next();
+  };
 };

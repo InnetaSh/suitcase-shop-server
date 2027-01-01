@@ -30,7 +30,7 @@ export function createSuitcaseRouter(controller = defaultSuitcaseController) {
     uploadImageMiddleware.single('image'),
     validateUploadedImages,
     validate(createSuitcaseSchema),
-    controller.createSuitcase
+    controller.createSuitcase,
   );
 
   router.patch(
@@ -41,7 +41,7 @@ export function createSuitcaseRouter(controller = defaultSuitcaseController) {
     uploadImageMiddleware.single('image'),
     validateUploadedImages,
     validate(updateSuitcaseModelSchema),
-    controller.updateSuitcaseModel
+    controller.updateSuitcaseModel,
   );
 
   router.delete(
@@ -49,7 +49,7 @@ export function createSuitcaseRouter(controller = defaultSuitcaseController) {
     authMiddleware,
     requireRole('ADMIN'),
     validate(uuidParamSchema, 'params'),
-    controller.deleteSuitcase
+    controller.deleteSuitcase,
   );
 
   router.post(
@@ -60,7 +60,7 @@ export function createSuitcaseRouter(controller = defaultSuitcaseController) {
     uploadImageMiddleware.single('image'),
     validateUploadedImages,
     validate(addVariantSchema),
-    controller.addVariant
+    controller.addVariant,
   );
 
   router.patch(
@@ -71,7 +71,7 @@ export function createSuitcaseRouter(controller = defaultSuitcaseController) {
     uploadImageMiddleware.single('image'),
     validateUploadedImages,
     validate(updateVariantSchema),
-    controller.updateVariant
+    controller.updateVariant,
   );
 
   router.patch(
@@ -82,7 +82,7 @@ export function createSuitcaseRouter(controller = defaultSuitcaseController) {
     uploadImageMiddleware.array('files', 10),
     validateUploadedImages,
     validate(updateVariantGallerySchema),
-    controller.updateVariantGallery
+    controller.updateVariantGallery,
   );
 
   router.delete(
@@ -90,7 +90,7 @@ export function createSuitcaseRouter(controller = defaultSuitcaseController) {
     authMiddleware,
     requireRole('ADMIN'),
     validate(variantParamsSchema, 'params'),
-    controller.deleteVariant
+    controller.deleteVariant,
   );
 
   return router;

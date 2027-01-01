@@ -73,7 +73,7 @@ export function createCleanupJobRepository(db: PrismaClient = defaultPrisma) {
       id: string,
       currentAttempts: number,
       maxAttempts: number,
-      error: unknown
+      error: unknown,
     ) {
       const nextAttempts = currentAttempts + 1;
       const message = error instanceof Error ? error.message : String(error);

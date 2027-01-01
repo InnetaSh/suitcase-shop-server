@@ -33,7 +33,7 @@ export function createStockService(deps: StockServiceDeps = defaultDeps) {
 
       if (requiredQuantity !== undefined && available < requiredQuantity) {
         throw new BadRequestException(
-          `Insufficient stock for "${variant.model.title}" (${variant.color}, ${variant.size}). Available: ${available}, requested: ${requiredQuantity}`
+          `Insufficient stock for "${variant.model.title}" (${variant.color}, ${variant.size}). Available: ${available}, requested: ${requiredQuantity}`,
         );
       }
 
@@ -97,7 +97,7 @@ export function createStockService(deps: StockServiceDeps = defaultDeps) {
 
         const available = Math.max(0, stock.inStock - stock.reserved);
         throw new BadRequestException(
-          `Insufficient stock for "${variant.model.title}" (${variant.color}, ${variant.size}). Available: ${available}, requested: ${quantity}`
+          `Insufficient stock for "${variant.model.title}" (${variant.color}, ${variant.size}). Available: ${available}, requested: ${quantity}`,
         );
       }
 

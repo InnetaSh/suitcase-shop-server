@@ -20,12 +20,7 @@ const defaultDeps: CleanupWorkerDeps = {
 };
 
 export function createCleanupWorker(deps: CleanupWorkerDeps = defaultDeps) {
-  const {
-    cleanupJobRepository,
-    suitcaseRepository,
-    reviewRepository,
-    cloudinaryService,
-  } = deps;
+  const { cleanupJobRepository, suitcaseRepository, reviewRepository, cloudinaryService } = deps;
 
   return {
     async processCleanupJobs(batchSize = 20) {
@@ -62,13 +57,13 @@ export function createCleanupWorker(deps: CleanupWorkerDeps = defaultDeps) {
               attempts: job.attempts,
               maxAttempts: job.maxAttempts,
             },
-            'Cleanup job failed'
+            'Cleanup job failed',
           );
           await cleanupJobRepository.markRetryOrFailed(
             job.id,
             job.attempts,
             job.maxAttempts,
-            error
+            error,
           );
         }
       }
@@ -80,7 +75,7 @@ export function createCleanupWorker(deps: CleanupWorkerDeps = defaultDeps) {
 
 export function createCleanupRunner(
   worker = createCleanupWorker(),
-  options: { intervalMs?: number; batchSize?: number } = {}
+  options: { intervalMs?: number; batchSize?: number } = {},
 ) {
   const intervalMs = options.intervalMs ?? 30_000;
   const batchSize = options.batchSize ?? 20;

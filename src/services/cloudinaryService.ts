@@ -18,7 +18,7 @@ export interface UploadableFile {
 export const cloudinaryService = {
   async uploadImage(
     file: UploadableFile | null | undefined,
-    folderName: string
+    folderName: string,
   ): Promise<string | null> {
     if (!file || !file.buffer || file.size === 0) {
       return null;
@@ -40,7 +40,7 @@ export const cloudinaryService = {
             return reject(error);
           }
           resolve(result?.secure_url ?? null);
-        }
+        },
       );
 
       uploadStream.end(file.buffer);

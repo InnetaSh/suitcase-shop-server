@@ -2,10 +2,7 @@ import { Router } from 'express';
 import { orderController as defaultOrderController } from '../controllers/orderController.js';
 import { authMiddleware } from '../middlewares/authMiddleware.js';
 import { validate } from '../middlewares/validateMiddleware.js';
-import {
-  createOrderSchema,
-  updateOrderSchema,
-} from '../validators/orderValidator.js';
+import { createOrderSchema, updateOrderSchema } from '../validators/orderValidator.js';
 import { uuidParamSchema } from '../validators/commonValidator.js';
 
 export function createOrderRouter(controller = defaultOrderController) {
@@ -20,13 +17,9 @@ export function createOrderRouter(controller = defaultOrderController) {
     '/:id',
     validate(uuidParamSchema, 'params'),
     validate(updateOrderSchema),
-    controller.updateOrder
+    controller.updateOrder,
   );
-  router.patch(
-    '/:id/cancel',
-    validate(uuidParamSchema, 'params'),
-    controller.cancelOrder
-  );
+  router.patch('/:id/cancel', validate(uuidParamSchema, 'params'), controller.cancelOrder);
 
   return router;
 }

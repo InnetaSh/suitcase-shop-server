@@ -14,13 +14,7 @@ interface HttpErrorLike {
   stack?: unknown;
 }
 
-const KNOWN_PRISMA_4XX_CODES = new Set([
-  'P2000',
-  'P2002',
-  'P2003',
-  'P2023',
-  'P2025',
-]);
+const KNOWN_PRISMA_4XX_CODES = new Set(['P2000', 'P2002', 'P2003', 'P2023', 'P2025']);
 
 function isHttpErrorLike(err: unknown): err is HttpErrorLike {
   return typeof err === 'object' && err !== null;
@@ -70,10 +64,7 @@ function resolveError(err: unknown): {
     return { ...mapped, isExpected4xx: true, errCode: err.code };
   }
 
-  if (
-    err instanceof Prisma.PrismaClientKnownRequestError &&
-    KNOWN_PRISMA_4XX_CODES.has(err.code)
-  ) {
+  if (err instanceof Prisma.PrismaClientKnownRequestError && KNOWN_PRISMA_4XX_CODES.has(err.code)) {
     switch (err.code) {
       case 'P2000':
         return {
@@ -92,8 +83,7 @@ function resolveError(err: unknown): {
       case 'P2003':
         return {
           statusCode: 409,
-          message:
-            'Operation failed due to existing related records (foreign key constraint)',
+          message: 'Operation failed due to existing related records (foreign key constraint)',
           isExpected4xx: true,
           errCode: err.code,
         };
@@ -144,9 +134,7 @@ function resolveError(err: unknown): {
 
   const isExpected4xx = rawStatus >= 400 && rawStatus < 500;
   const message =
-    rawStatus >= 500 && env.NODE_ENV === 'production'
-      ? 'Internal server error'
-      : rawMessage;
+    rawStatus >= 500 && env.NODE_ENV === 'production' ? 'Internal server error' : rawMessage;
 
   return { statusCode: rawStatus, message, isExpected4xx };
 }
@@ -158,16 +146,13 @@ export const exceptionMiddleware = (
   _next: NextFunction,
 ) => {
   const correlationId =
-    req.correlationId ??
-    (res.locals as { correlationId?: string } | undefined)?.correlationId;
+    req.correlationId ?? (res.locals as { correlationId?: string } | undefined)?.correlationId;
   const log = req.log ?? logger;
   const { statusCode, message, isExpected4xx, errCode } = resolveError(err);
 
   const errObj = isHttpErrorLike(err) ? err : undefined;
   const stack =
-    env.NODE_ENV === 'development' && typeof errObj?.stack === 'string'
-      ? errObj.stack
-      : undefined;
+    env.NODE_ENV === 'development' && typeof errObj?.stack === 'string' ? errObj.stack : undefined;
 
   const payload = {
     correlationId,

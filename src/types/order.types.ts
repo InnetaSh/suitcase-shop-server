@@ -13,7 +13,7 @@ export interface CreateOrderDataDTO {
   shippingCost: number;
 }
 
-export interface UpdateOrderDataDTO extends Partial<Omit<CreateOrderDataDTO, 'items' | 'userId'>> { }
+export interface UpdateOrderDataDTO extends Partial<Omit<CreateOrderDataDTO, 'items' | 'userId'>> {}
 
 export interface UpdateOrderContactDTO {
   shippingAddress?: string;

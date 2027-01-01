@@ -3,7 +3,7 @@ import type { PrismaClient } from '@prisma/client';
 export async function recalculateSuitcaseRating(
   prisma: PrismaClient,
   suitcaseModelId: string,
-  stats: { avgRating: number; reviewsCount: number }
+  stats: { avgRating: number; reviewsCount: number },
 ) {
   await prisma.suitcaseModel.update({
     where: { id: suitcaseModelId },

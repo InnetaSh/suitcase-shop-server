@@ -30,8 +30,7 @@ export interface AppDeps {
 export function createApp(deps: AppDeps = {}): Express {
   const db = deps.db ?? defaultPrisma;
   const appContainer = deps.container ?? defaultContainer;
-  const getMongoReadyState =
-    deps.mongoReadyState ?? (() => mongoose.connection.readyState);
+  const getMongoReadyState = deps.mongoReadyState ?? (() => mongoose.connection.readyState);
 
   const app = express();
 
@@ -40,7 +39,7 @@ export function createApp(deps: AppDeps = {}): Express {
   app.use(
     helmet({
       hsts: env.NODE_ENV === 'production',
-    })
+    }),
   );
 
   app.use(correlationIdMiddleware);
@@ -51,9 +50,7 @@ export function createApp(deps: AppDeps = {}): Express {
     .filter(Boolean);
 
   const devOrigins =
-    env.NODE_ENV === 'production'
-      ? []
-      : ['http://localhost:3000', 'http://127.0.0.1:8080'];
+    env.NODE_ENV === 'production' ? [] : ['http://localhost:3000', 'http://127.0.0.1:8080'];
 
   const allowedOrigins = Array.from(new Set([...envOrigins, ...devOrigins]));
 
@@ -68,7 +65,7 @@ export function createApp(deps: AppDeps = {}): Express {
       },
       credentials: true,
       exposedHeaders: ['x-correlation-id'],
-    })
+    }),
   );
 
   app.use(express.json({ limit: '1mb' }));
@@ -90,10 +87,7 @@ export function createApp(deps: AppDeps = {}): Express {
       postgresOk = true;
     } catch (error) {
       const log = req.log ?? logger;
-      log.error(
-        { err: error, correlationId: req.correlationId },
-        'PostgreSQL healthcheck failed'
-      );
+      log.error({ err: error, correlationId: req.correlationId }, 'PostgreSQL healthcheck failed');
     }
 
     const healthy = postgresOk && mongoReady;

@@ -97,14 +97,14 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
           };
         });
       } catch (error) {
-       logger.error(
+        logger.error(
           { err: error, modelIdsCount: modelIds.length },
-          '[attachVariantRatings] Failed to load review stats'
+          '[attachVariantRatings] Failed to load review stats',
         );
-        
+
         return variants.map((variant) => ({
           ...variant,
-          
+
           rating: 0,
           reviewsCount: 0,
         }));
@@ -173,16 +173,14 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       const safeLimit = Math.min(Math.max(Number(limit) || 4, 1), 12);
       const variants = await suitcaseRepository.findRandomVariantRecommendations(
         excludeModelId,
-        safeLimit
+        safeLimit,
       );
 
       return this.attachVariantRatings(variants);
     },
 
     async createSuitcase(data: CreateSuitcaseModelDTO, file?: UploadableFile) {
-      const uploadedUrl = file
-        ? await cloudinaryService.uploadImage(file, 'models')
-        : null;
+      const uploadedUrl = file ? await cloudinaryService.uploadImage(file, 'models') : null;
       const baseSlug = generateSlug(data.title);
 
       const processedVariants = await Promise.all(
@@ -200,7 +198,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
             inStock: variant.inStock ?? 0,
             reserved: variant.reserved ?? 0,
           };
-        })
+        }),
       );
 
       try {
@@ -234,11 +232,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       }
     },
 
-    async updateSuitcaseModel(
-      id: string,
-      data: UpdateSuitcaseModelDTO,
-      file?: UploadableFile
-    ) {
+    async updateSuitcaseModel(id: string, data: UpdateSuitcaseModelDTO, file?: UploadableFile) {
       const existingModel = await suitcaseRepository.findById(id);
 
       if (!existingModel) {
@@ -246,15 +240,10 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       }
       const nextTitle = data.title?.trim();
       const prevTitle = existingModel.title.trim();
-      const baseSlug =
-        nextTitle && nextTitle !== prevTitle
-          ? generateSlug(nextTitle)
-          : undefined;
+      const baseSlug = nextTitle && nextTitle !== prevTitle ? generateSlug(nextTitle) : undefined;
 
       const oldMainUrl = existingModel.mainImage;
-      const uploadedUrl = file
-        ? await cloudinaryService.uploadImage(file, 'models')
-        : null;
+      const uploadedUrl = file ? await cloudinaryService.uploadImage(file, 'models') : null;
 
       const nextMainUrl = uploadedUrl ?? data.mainImage;
       const cleanupJobs: EnqueueCleanupJobInput[] =
@@ -279,7 +268,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
                 ...(nextTitle ? { title: nextTitle } : {}),
                 ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
               },
-              tx
+              tx,
             );
             await cleanupJobRepo.enqueueMany(cleanupJobs, tx);
             return savedModel;
@@ -300,7 +289,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
                     slug,
                     ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
                   },
-                  tx
+                  tx,
                 );
                 await cleanupJobRepo.enqueueMany(cleanupJobs, tx);
                 return savedModel;
@@ -331,11 +320,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       }
     },
 
-    async addVariantToModel(
-      modelId: string,
-      data: AddSuitcaseVariantDTO,
-      file?: UploadableFile
-    ) {
+    async addVariantToModel(modelId: string, data: AddSuitcaseVariantDTO, file?: UploadableFile) {
       const existingModel = await suitcaseRepository.findById(modelId);
 
       if (!existingModel) {
@@ -349,9 +334,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
         throw new ConflictException(`Suitcase variant with SKU ${sku} already exists`);
       }
 
-      const uploadedUrl = file
-        ? await cloudinaryService.uploadImage(file, 'variants')
-        : null;
+      const uploadedUrl = file ? await cloudinaryService.uploadImage(file, 'variants') : null;
 
       try {
         return await suitcaseRepository.addVariant(modelId, {
@@ -414,7 +397,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       modelId: string,
       variantId: string,
       data: UpdateSuitcaseVariantDTO,
-      file?: UploadableFile
+      file?: UploadableFile,
     ) {
       const existingModel = await suitcaseRepository.findById(modelId);
       if (!existingModel) {
@@ -442,9 +425,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       }
 
       const oldMainUrl = variant.mainImage;
-      const uploadedUrl = file
-        ? await cloudinaryService.uploadImage(file, 'variants')
-        : null;
+      const uploadedUrl = file ? await cloudinaryService.uploadImage(file, 'variants') : null;
 
       const nextMainUrl = uploadedUrl ?? data.mainImage;
       const cleanupJobs: EnqueueCleanupJobInput[] =
@@ -465,7 +446,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
               ...data,
               ...(uploadedUrl ? { mainImage: uploadedUrl } : {}),
             },
-            tx
+            tx,
           );
           await cleanupJobRepo.enqueueMany(cleanupJobs, tx);
           return saved;
@@ -486,7 +467,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
       modelId: string,
       variantId: string,
       galleryPlan: GalleryPlanItem[],
-      files: UploadableFile[] = []
+      files: UploadableFile[] = [],
     ) {
       const existingModel = await suitcaseRepository.findById(modelId);
       if (!existingModel) {
@@ -548,7 +529,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
           const saved = await suitcaseRepository.updateVariant(
             variantId,
             { gallery: nextGallery },
-            tx
+            tx,
           );
           await cleanupJobRepo.enqueueMany(jobs, tx);
           return saved;
@@ -556,9 +537,7 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
 
         return updated;
       } catch (error) {
-        await Promise.allSettled(
-          uploadedUrls.map((url) => cloudinaryService.deleteImage(url))
-        );
+        await Promise.allSettled(uploadedUrls.map((url) => cloudinaryService.deleteImage(url)));
         throw error;
       }
     },

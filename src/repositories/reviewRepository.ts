@@ -6,10 +6,12 @@ function isValidObjectId(id: string): boolean {
   return mongoose.Types.ObjectId.isValid(id);
 }
 
-export function createReviewRepository(ReviewModel: typeof DefaultReviewModel = DefaultReviewModel) {
+export function createReviewRepository(
+  ReviewModel: typeof DefaultReviewModel = DefaultReviewModel,
+) {
   return {
     async createReview(
-      data: CreateReviewDTO & { userId: string; userName: string; userRole: string }
+      data: CreateReviewDTO & { userId: string; userName: string; userRole: string },
     ) {
       const created = await ReviewModel.create({
         ...data,
@@ -25,7 +27,7 @@ export function createReviewRepository(ReviewModel: typeof DefaultReviewModel = 
         userId: string;
         userName: string;
         userRole: string;
-      }
+      },
     ) {
       const created = await ReviewModel.create({
         suitcaseId: data.suitcaseId,
@@ -78,7 +80,7 @@ export function createReviewRepository(ReviewModel: typeof DefaultReviewModel = 
           ...(Object.keys(updatePayload).length > 0 ? { $set: updatePayload } : {}),
           ...(Object.keys(unsetPayload).length > 0 ? { $unset: unsetPayload } : {}),
         },
-        { new: true, runValidators: true }
+        { new: true, runValidators: true },
       ).lean();
     },
 
@@ -152,10 +154,7 @@ export function createReviewRepository(ReviewModel: typeof DefaultReviewModel = 
       ]);
 
       return {
-        averageRating:
-          stats?.averageRating != null
-            ? Math.round(stats.averageRating * 10) / 10
-            : 0,
+        averageRating: stats?.averageRating != null ? Math.round(stats.averageRating * 10) / 10 : 0,
         totalReviews: stats?.totalReviews ?? 0,
       };
     },
@@ -189,7 +188,7 @@ export function createReviewRepository(ReviewModel: typeof DefaultReviewModel = 
             rating: Math.round(Number(row.avgRating) * 10) / 10,
             reviewsCount: Number(row.reviewsCount),
           },
-        ])
+        ]),
       );
     },
   };
