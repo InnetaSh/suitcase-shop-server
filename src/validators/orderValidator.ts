@@ -35,3 +35,15 @@ export const updateOrderSchema = z
   .refine((data) => data.shippingAddress !== undefined || data.phone !== undefined, {
     message: 'At least one field (shippingAddress or phone) must be provided',
   });
+
+export const orderStatusSchema = z.enum(['PENDING', 'PAID', 'SHIPPED', 'DELIVERED', 'CANCELLED']);
+
+export const getOrdersQuerySchema = z.object({
+  status: orderStatusSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
+export const updateOrderStatusSchema = z.object({
+  status: orderStatusSchema,
+});

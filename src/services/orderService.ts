@@ -7,6 +7,7 @@ import { ForbiddenException } from '../errors/ForbiddenException.js';
 import { NotFoundException } from '../errors/NotFoundException.js';
 import { ErrorMessages } from '../constants/errorMessages.js';
 import { UpdateOrderContactDTO, CreateOrderDTO } from '../types/order.types.js';
+import { OrderStatus } from '@prisma/client';
 
 export interface OrderServiceDeps {
   orderRepository: typeof defaultOrderRepository;
@@ -205,13 +206,26 @@ export function createOrderService(deps: OrderServiceDeps = defaultDeps) {
     async payOrder(orderId: string, requesterId: string, requesterRole: string) {
       const order = await getPendingOrderForActor(orderId, requesterId, requesterRole, true);
 
-      return await orderRepository.markOrderAsPaid(
-        orderId,
-        order.items.map((item) => ({
-          variantId: item.variantId,
-          quantity: item.quantity,
-        })),
-      );
+      return await orderRepository.markOrderAsPaid(orderId);
+    },
+
+    async getAllOrders(query: { status?: OrderStatus; page: number; limit: number }) {
+      const page = Math.max(1, query.page);
+      const limit = Math.min(100, Math.max(1, query.limit));
+
+      return await orderRepository.findAllPaginated({
+        status: query.status,
+        page,
+        limit,
+      });
+    },
+
+    async updateOrderStatus(orderId: string, status: OrderStatus) {
+      const updated = await orderRepository.updateStatus(orderId, status);
+      if (!updated) {
+        throw new NotFoundException(ErrorMessages.ORDER_NOT_FOUND || 'Order not found');
+      }
+      return updated;
     },
   };
 }
