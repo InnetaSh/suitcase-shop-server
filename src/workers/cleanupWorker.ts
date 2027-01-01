@@ -1,4 +1,5 @@
 import { CleanupJobType } from '@prisma/client';
+import { logger } from '../lib/logger.js';
 import { cleanupJobRepository as defaultCleanupJobRepo } from '../repositories/cleanupJobRepository.js';
 import { suitcaseRepository as defaultSuitcaseRepo } from '../repositories/suitcaseRepository.js';
 import { reviewRepository as defaultReviewRepo } from '../repositories/reviewRepository.js';
@@ -53,7 +54,16 @@ export function createCleanupWorker(deps: CleanupWorkerDeps = defaultDeps) {
 
           await cleanupJobRepository.markDone(job.id);
         } catch (error) {
-          console.error(`CleanupJob ${job.id} (${job.type}) failed:`, error);
+          logger.error(
+            {
+              err: error,
+              jobId: job.id,
+              jobType: job.type,
+              attempts: job.attempts,
+              maxAttempts: job.maxAttempts,
+            },
+            'Cleanup job failed'
+          );
           await cleanupJobRepository.markRetryOrFailed(
             job.id,
             job.attempts,
@@ -98,7 +108,7 @@ export function createCleanupRunner(
       const tick = () => {
         if (stopping) return;
         void runOnce().catch((err) => {
-          console.error('[CleanupRunner] tick failed:', err);
+          logger.error({ err }, '[CleanupRunner] tick failed');
         });
       };
 

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { env } from '../config/env.js';
+import { logger } from './logger.js';
 
 const MAX_RETRIES = 5;
 const BASE_DELAY_MS = 1000;
@@ -16,17 +17,17 @@ function registerConnectionListeners() {
   listenersRegistered = true;
 
   mongoose.connection.on('error', (err) => {
-    console.error('[MongoDB] connection error:', err);
+    logger.error({ err }, '[MongoDB] connection error');
   });
 
   mongoose.connection.on('disconnected', () => {
     if (!isShuttingDown) {
-      console.warn('[MongoDB] disconnected unexpectedly');
+      logger.warn('[MongoDB] disconnected unexpectedly');
     }
   });
 
   mongoose.connection.on('reconnected', () => {
-    console.info('[MongoDB] reconnected');
+    logger.info('[MongoDB] reconnected');
   });
 }
 
@@ -47,13 +48,22 @@ export async function connectMongo(uri = env.MONGODB_URI): Promise<void> {
       await mongoose.connect(uri);
       return;
     } catch (err) {
-      console.error(`[MongoDB] connect attempt ${attempt}/${MAX_RETRIES} failed:`, err);
+      const delay = BASE_DELAY_MS * 2 ** (attempt - 1);
+
+      logger.error(
+        {
+          err,
+          attempt,
+          maxRetries: MAX_RETRIES,
+          retryDelayMs: attempt < MAX_RETRIES ? delay : undefined,
+        },
+        `[MongoDB] connect attempt ${attempt}/${MAX_RETRIES} failed`
+      );
 
       if (attempt === MAX_RETRIES) {
         throw err;
       }
 
-      const delay = BASE_DELAY_MS * 2 ** (attempt - 1);
       await sleep(delay);
     }
   }

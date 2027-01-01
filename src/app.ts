@@ -1,9 +1,10 @@
-import express, { Express, NextFunction, Request, Response } from 'express';
+import express, { Express, Request, Response } from 'express';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
+import { logger } from './lib/logger.js';
 import { prisma as defaultPrisma } from './lib/prisma.js';
 import { container as defaultContainer, type AppContainer } from './container.js';
 
@@ -42,6 +43,9 @@ export function createApp(deps: AppDeps = {}): Express {
     })
   );
 
+  app.use(correlationIdMiddleware);
+  app.use(requestLoggingMiddleware);
+
   const envOrigins = env.CORS_ORIGINS.split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -63,14 +67,12 @@ export function createApp(deps: AppDeps = {}): Express {
         }
       },
       credentials: true,
+      exposedHeaders: ['x-correlation-id'],
     })
   );
 
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
-
-  app.use(correlationIdMiddleware);
-  app.use(requestLoggingMiddleware);
 
   app.use('/api', apiLimiter);
 
@@ -79,7 +81,7 @@ export function createApp(deps: AppDeps = {}): Express {
   app.use('/api/reviews', createReviewRouter(appContainer.controllers.review));
   app.use('/api/orders', createOrderRouter(appContainer.controllers.order));
 
-  app.get('/api/health', async (_req: Request, res: Response) => {
+  app.get('/api/health', async (req: Request, res: Response) => {
     const mongoReady = getMongoReadyState() === 1;
 
     let postgresOk = false;
@@ -87,7 +89,11 @@ export function createApp(deps: AppDeps = {}): Express {
       await db.$queryRaw`SELECT 1`;
       postgresOk = true;
     } catch (error) {
-      console.error('PostgreSQL healthcheck failed:', error);
+      const log = req.log ?? logger;
+      log.error(
+        { err: error, correlationId: req.correlationId },
+        'PostgreSQL healthcheck failed'
+      );
     }
 
     const healthy = postgresOk && mongoReady;

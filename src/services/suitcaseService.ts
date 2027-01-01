@@ -1,3 +1,4 @@
+import { logger } from '../lib/logger.js';
 import { suitcaseRepository as defaultSuitcaseRepository } from '../repositories/suitcaseRepository.js';
 import { reviewRepository as defaultReviewRepository } from '../repositories/reviewRepository.js';
 import {
@@ -45,7 +46,7 @@ const defaultDeps: SuitcaseServiceDeps = {
 };
 
 function logCleanupError(context: string, error: unknown) {
-  console.error(`Failed to cleanup Cloudinary image (${context}):`, error);
+  logger.error({ err: error, context }, 'Failed to cleanup Cloudinary image');
 }
 
 export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
@@ -96,10 +97,14 @@ export function createSuitcaseService(deps: SuitcaseServiceDeps = defaultDeps) {
           };
         });
       } catch (error) {
-        console.error('[attachVariantRatings] Failed to load review stats:', error);
-
+       logger.error(
+          { err: error, modelIdsCount: modelIds.length },
+          '[attachVariantRatings] Failed to load review stats'
+        );
+        
         return variants.map((variant) => ({
           ...variant,
+          
           rating: 0,
           reviewsCount: 0,
         }));

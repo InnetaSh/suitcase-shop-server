@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import { env } from './config/env.js';
 import { app } from './app.js';
+import { logger } from './lib/logger.js';
 import { prisma, disconnectPrisma } from './lib/prisma.js';
 import { connectMongo, disconnectMongo } from './lib/mongo.js';
 import { cleanupRunner } from './workers/cleanupWorker.js';
@@ -16,7 +17,7 @@ async function closeResources(): Promise<void> {
 
   for (const res of results) {
     if (res.status === 'rejected') {
-      console.error('[Server] Cleanup error:', res.reason);
+      logger.error({ err: res.reason }, '[Server] Cleanup error');
     }
   }
 }
@@ -29,10 +30,10 @@ async function startServer(): Promise<void> {
     if (isShuttingDown) return;
     isShuttingDown = true;
 
-    console.log(`[Server] Received ${signal}, shutting down gracefully...`);
+    logger.info({ signal }, '[Server] Received signal, shutting down gracefully');
 
     const forceTimer = setTimeout(() => {
-      console.error('[Server] Shutdown timed out, forcing exit');
+      logger.error({ timeoutMs: SHUTDOWN_TIMEOUT_MS }, '[Server] Shutdown timed out, forcing exit');
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS);
     forceTimer.unref();
@@ -41,7 +42,7 @@ async function startServer(): Promise<void> {
       await new Promise<void>((resolve) => {
         server!.close((err) => {
           if (err) {
-            console.error('[Server] Error closing HTTP server:', err);
+            logger.error({ err }, '[Server] Error closing HTTP server');
           }
           resolve();
         });
@@ -57,10 +58,10 @@ async function startServer(): Promise<void> {
   try {
     await connectMongo();
     await prisma.$queryRaw`SELECT 1`;
-    console.log('🐘 Connected to PostgreSQL');
+    logger.info('Connected to PostgreSQL');
 
     server = app.listen(env.PORT, () => {
-      console.log(`Server is running on http://localhost:${env.PORT}`);
+      logger.info({ port: env.PORT, url: `http://localhost:${env.PORT}` }, 'Server is running');
     });
 
     cleanupRunner.start();
@@ -68,7 +69,7 @@ async function startServer(): Promise<void> {
     process.on('SIGTERM', () => void shutdown('SIGTERM', 0));
     process.on('SIGINT', () => void shutdown('SIGINT', 0));
   } catch (error) {
-    console.error('❌ Failed to start the server:', error);
+    logger.error({ err: error }, 'Failed to start the server');
     await closeResources();
     process.exit(1);
   }

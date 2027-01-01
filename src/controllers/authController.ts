@@ -2,6 +2,7 @@ import type { Request, Response, CookieOptions, NextFunction } from 'express';
 import { env } from '../config/env.js';
 import { authService as defaultAuthService } from '../services/authService.js';
 import { sendSuccess } from '../utils/apiResponse.js';
+import { UnauthorizedException } from '../errors/UnauthorizedException.js';
 
 const REFRESH_COOKIE_NAME = 'refreshToken';
 const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -65,8 +66,11 @@ export function createAuthController(service = defaultAuthService) {
     },
 
     async refresh(req: Request, res: Response) {
-      const incomingRefreshToken =
-        req.cookies?.[REFRESH_COOKIE_NAME] ?? req.body?.refreshToken;
+      const incomingRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
+
+      if (!incomingRefreshToken) {
+        throw new UnauthorizedException('Refresh token is missing');
+      }
 
       const tokens = await service.refreshTokens(
         incomingRefreshToken,
@@ -88,8 +92,11 @@ export function createAuthController(service = defaultAuthService) {
 
     async logout(req: Request, res: Response) {
       const incomingRefreshToken = req.cookies?.[REFRESH_COOKIE_NAME];
-      const result = await service.logout(incomingRefreshToken);
 
+      const result = incomingRefreshToken
+        ? await service.logout(incomingRefreshToken)
+        : { loggedOut: true };
+        
       const { maxAge: _maxAge, ...clearOptions } = getRefreshCookieOptions();
       res.clearCookie(REFRESH_COOKIE_NAME, clearOptions);
 

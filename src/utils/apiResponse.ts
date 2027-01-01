@@ -12,6 +12,7 @@ export interface ApiResponseBody<T = unknown> {
   message?: string;
   errors?: ValidationFieldError[];
   stack?: string;
+  correlationId?: string;
 }
 
 export function sendSuccess<T>(
@@ -32,7 +33,12 @@ export function sendSuccess<T>(
 export function sendError(
   res: Response,
   statusCode: number,
-  payload: { message: string; errors?: ValidationFieldError[]; stack?: string }
+  payload: {
+    message: string;
+    errors?: ValidationFieldError[];
+    stack?: string;
+    correlationId?: string;
+  }
 ) {
   const body: ApiResponseBody<never> = {
     status: 'error',
@@ -40,6 +46,7 @@ export function sendError(
     message: payload.message,
     ...(payload.errors !== undefined && { errors: payload.errors }),
     ...(payload.stack !== undefined && { stack: payload.stack }),
+    ...(payload.correlationId !== undefined && { correlationId: payload.correlationId }),
   };
 
   return res.status(statusCode).json(body);
